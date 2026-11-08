@@ -1,0 +1,41 @@
+marche,periode,mesure,horizon,corr_rang,n
+BTCUSDT,train,delta 1 min,simultané,0.6824,315312
+BTCUSDT,train,delta 1 min,futur 1 min,-0.0188,315313
+BTCUSDT,train,delta 1 min,futur 5 min,-0.0309,315313
+BTCUSDT,train,delta 1 min,futur 15 min,-0.0215,315313
+BTCUSDT,train,delta 1 min,futur 60 min,-0.0084,315313
+BTCUSDT,train,delta 5 min,simultané,0.7004,315315
+BTCUSDT,train,delta 5 min,futur 1 min,-0.0336,315315
+BTCUSDT,train,delta 5 min,futur 5 min,-0.0526,315315
+BTCUSDT,train,delta 5 min,futur 15 min,-0.0401,315315
+BTCUSDT,train,delta 5 min,futur 60 min,-0.0241,315315
+BTCUSDT,test,delta 1 min,simultané,0.6491,297768
+BTCUSDT,test,delta 1 min,futur 1 min,-0.007,297768
+BTCUSDT,test,delta 1 min,futur 5 min,-0.0174,297767
+BTCUSDT,test,delta 1 min,futur 15 min,-0.0135,297765
+BTCUSDT,test,delta 1 min,futur 60 min,-0.0059,297756
+BTCUSDT,test,delta 5 min,simultané,0.654,297772
+BTCUSDT,test,delta 5 min,futur 1 min,-0.0103,297772
+BTCUSDT,test,delta 5 min,futur 5 min,-0.0259,297771
+BTCUSDT,test,delta 5 min,futur 15 min,-0.0281,297769
+BTCUSDT,test,delta 5 min,futur 60 min,-0.0169,297760
+ETHUSDT,train,delta 1 min,simultané,0.6506,315331
+ETHUSDT,train,delta 1 min,futur 1 min,-0.0223,315332
+ETHUSDT,train,delta 1 min,futur 5 min,-0.0304,315332
+ETHUSDT,train,delta 1 min,futur 15 min,-0.0198,315332
+ETHUSDT,train,delta 1 min,futur 60 min,-0.0075,315332
+ETHUSDT,train,delta 5 min,simultané,0.672,315334
+ETHUSDT,train,delta 5 min,futur 1 min,-0.029,315334
+ETHUSDT,train,delta 5 min,futur 5 min,-0.0426,315334
+ETHUSDT,train,delta 5 min,futur 15 min,-0.0345,315334
+ETHUSDT,train,delta 5 min,futur 60 min,-0.0206,315334
+ETHUSDT,test,delta 1 min,simultané,0.6259,297768
+ETHUSDT,test,delta 1 min,futur 1 min,-0.0165,297768
+ETHUSDT,test,delta 1 min,futur 5 min,-0.0196,297767
+ETHUSDT,test,delta 1 min,futur 15 min,-0.0127,297765
+ETHUSDT,test,delta 1 min,futur 60 min,-0.0051,297756
+ETHUSDT,test,delta 5 min,simultané,0.6494,297772
+ETHUSDT,test,delta 5 min,futur 1 min,-0.0122,297772
+ETHUSDT,test,delta 5 min,futur 5 min,-0.0248,297771
+ETHUSDT,test,delta 5 min,futur 15 min,-0.0242,297769
+ETHUSDT,test,delta 5 min,futur 60 min,-0.0126,297760

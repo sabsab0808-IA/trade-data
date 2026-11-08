@@ -1,0 +1,6 @@
+marche,signal,tranche,tendance_jour,volatilite,signal_fort,n_train,R_train,t_train,n_test,R_test,t_test
+ES,B3 divergence delta estimé,11:00-12:30,contre,haute,False,118,-0.1483,-2.9639,104,-0.1423,-2.3274
+ES,B4a retour VWAP (volume faible),14:00-16:00,contre,haute,True,160,-0.1,-1.2741,93,-0.1325,-1.3679
+ES,B4b cassure bande (volume fort),14:00-16:00,avec,haute,False,200,-0.1122,-1.3782,212,0.071,0.8823
+NQ,B4a retour VWAP (volume faible),14:00-16:00,contre,moyenne,False,140,0.0447,0.562,79,-0.1027,-1.1405
+NQ,B4b cassure bande (volume fort),11:00-12:30,avec,basse,False,136,0.0676,0.3597,30,-0.0735,-0.2921

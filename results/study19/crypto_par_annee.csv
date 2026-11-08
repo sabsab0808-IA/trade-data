@@ -1,0 +1,97 @@
+marche,signal,sortie_min,heures,annee,n,net_pct
+BTCUSDT,A1 continuation delta,15,toutes heures,2024,12455,-0.1244
+BTCUSDT,A1 continuation delta,15,toutes heures,2025,14387,-0.1236
+BTCUSDT,A1 continuation delta,15,toutes heures,2026,11654,-0.1209
+BTCUSDT,A1 continuation delta,15,séance NY,2024,2416,-0.1288
+BTCUSDT,A1 continuation delta,15,séance NY,2025,3000,-0.1201
+BTCUSDT,A1 continuation delta,15,séance NY,2026,2570,-0.1227
+BTCUSDT,A1 continuation delta,60,toutes heures,2024,5557,-0.1198
+BTCUSDT,A1 continuation delta,60,toutes heures,2025,6130,-0.1313
+BTCUSDT,A1 continuation delta,60,toutes heures,2026,4994,-0.1234
+BTCUSDT,A1 continuation delta,60,séance NY,2024,1166,-0.1166
+BTCUSDT,A1 continuation delta,60,séance NY,2025,1393,-0.1364
+BTCUSDT,A1 continuation delta,60,séance NY,2026,1180,-0.1442
+BTCUSDT,A2 absorption,15,toutes heures,2024,1328,-0.1123
+BTCUSDT,A2 absorption,15,toutes heures,2025,2385,-0.1154
+BTCUSDT,A2 absorption,15,toutes heures,2026,2384,-0.1196
+BTCUSDT,A2 absorption,15,séance NY,2024,212,-0.097
+BTCUSDT,A2 absorption,15,séance NY,2025,472,-0.1225
+BTCUSDT,A2 absorption,15,séance NY,2026,478,-0.1201
+BTCUSDT,A2 absorption,60,toutes heures,2024,1102,-0.1047
+BTCUSDT,A2 absorption,60,toutes heures,2025,1832,-0.1083
+BTCUSDT,A2 absorption,60,toutes heures,2026,1739,-0.1072
+BTCUSDT,A2 absorption,60,séance NY,2024,176,-0.1068
+BTCUSDT,A2 absorption,60,séance NY,2025,365,-0.1235
+BTCUSDT,A2 absorption,60,séance NY,2026,362,-0.1097
+BTCUSDT,A3 divergence CVD,30,toutes heures,2024,3359,-0.1078
+BTCUSDT,A3 divergence CVD,30,toutes heures,2025,3825,-0.111
+BTCUSDT,A3 divergence CVD,30,toutes heures,2026,3239,-0.1218
+BTCUSDT,A3 divergence CVD,30,séance NY,2024,956,-0.1045
+BTCUSDT,A3 divergence CVD,30,séance NY,2025,1048,-0.1036
+BTCUSDT,A3 divergence CVD,30,séance NY,2026,894,-0.1302
+BTCUSDT,A3 divergence CVD,60,toutes heures,2024,2862,-0.103
+BTCUSDT,A3 divergence CVD,60,toutes heures,2025,3216,-0.1089
+BTCUSDT,A3 divergence CVD,60,toutes heures,2026,2724,-0.1234
+BTCUSDT,A3 divergence CVD,60,séance NY,2024,814,-0.1036
+BTCUSDT,A3 divergence CVD,60,séance NY,2025,877,-0.0956
+BTCUSDT,A3 divergence CVD,60,séance NY,2026,754,-0.1348
+BTCUSDT,A4 climax volume,15,toutes heures,2024,4280,-0.1177
+BTCUSDT,A4 climax volume,15,toutes heures,2025,4413,-0.1102
+BTCUSDT,A4 climax volume,15,toutes heures,2026,4263,-0.1131
+BTCUSDT,A4 climax volume,15,séance NY,2024,1114,-0.1219
+BTCUSDT,A4 climax volume,15,séance NY,2025,1113,-0.1053
+BTCUSDT,A4 climax volume,15,séance NY,2026,1051,-0.0929
+BTCUSDT,A4 climax volume,60,toutes heures,2024,3201,-0.1176
+BTCUSDT,A4 climax volume,60,toutes heures,2025,3279,-0.1143
+BTCUSDT,A4 climax volume,60,toutes heures,2026,3036,-0.1193
+BTCUSDT,A4 climax volume,60,séance NY,2024,863,-0.1315
+BTCUSDT,A4 climax volume,60,séance NY,2025,856,-0.1205
+BTCUSDT,A4 climax volume,60,séance NY,2026,772,-0.0816
+ETHUSDT,A1 continuation delta,15,toutes heures,2024,11449,-0.123
+ETHUSDT,A1 continuation delta,15,toutes heures,2025,10298,-0.1225
+ETHUSDT,A1 continuation delta,15,toutes heures,2026,9493,-0.1231
+ETHUSDT,A1 continuation delta,15,séance NY,2024,2399,-0.1207
+ETHUSDT,A1 continuation delta,15,séance NY,2025,2053,-0.13
+ETHUSDT,A1 continuation delta,15,séance NY,2026,2054,-0.1293
+ETHUSDT,A1 continuation delta,60,toutes heures,2024,5301,-0.1177
+ETHUSDT,A1 continuation delta,60,toutes heures,2025,5019,-0.1257
+ETHUSDT,A1 continuation delta,60,toutes heures,2026,4459,-0.1036
+ETHUSDT,A1 continuation delta,60,séance NY,2024,1203,-0.0957
+ETHUSDT,A1 continuation delta,60,séance NY,2025,1078,-0.12
+ETHUSDT,A1 continuation delta,60,séance NY,2026,1015,-0.107
+ETHUSDT,A2 absorption,15,toutes heures,2024,1739,-0.1113
+ETHUSDT,A2 absorption,15,toutes heures,2025,1368,-0.1276
+ETHUSDT,A2 absorption,15,toutes heures,2026,1770,-0.1162
+ETHUSDT,A2 absorption,15,séance NY,2024,317,-0.0919
+ETHUSDT,A2 absorption,15,séance NY,2025,263,-0.114
+ETHUSDT,A2 absorption,15,séance NY,2026,368,-0.11
+ETHUSDT,A2 absorption,60,toutes heures,2024,1378,-0.1194
+ETHUSDT,A2 absorption,60,toutes heures,2025,1125,-0.127
+ETHUSDT,A2 absorption,60,toutes heures,2026,1355,-0.1148
+ETHUSDT,A2 absorption,60,séance NY,2024,258,-0.1138
+ETHUSDT,A2 absorption,60,séance NY,2025,218,-0.112
+ETHUSDT,A2 absorption,60,séance NY,2026,307,-0.1064
+ETHUSDT,A3 divergence CVD,30,toutes heures,2024,3502,-0.1212
+ETHUSDT,A3 divergence CVD,30,toutes heures,2025,3553,-0.1133
+ETHUSDT,A3 divergence CVD,30,toutes heures,2026,3168,-0.1285
+ETHUSDT,A3 divergence CVD,30,séance NY,2024,908,-0.1115
+ETHUSDT,A3 divergence CVD,30,séance NY,2025,958,-0.1047
+ETHUSDT,A3 divergence CVD,30,séance NY,2026,831,-0.13
+ETHUSDT,A3 divergence CVD,60,toutes heures,2024,2999,-0.123
+ETHUSDT,A3 divergence CVD,60,toutes heures,2025,3040,-0.1117
+ETHUSDT,A3 divergence CVD,60,toutes heures,2026,2651,-0.131
+ETHUSDT,A3 divergence CVD,60,séance NY,2024,791,-0.1078
+ETHUSDT,A3 divergence CVD,60,séance NY,2025,827,-0.1051
+ETHUSDT,A3 divergence CVD,60,séance NY,2026,715,-0.1302
+ETHUSDT,A4 climax volume,15,toutes heures,2024,4049,-0.1217
+ETHUSDT,A4 climax volume,15,toutes heures,2025,4188,-0.1098
+ETHUSDT,A4 climax volume,15,toutes heures,2026,4086,-0.1191
+ETHUSDT,A4 climax volume,15,séance NY,2024,995,-0.123
+ETHUSDT,A4 climax volume,15,séance NY,2025,1041,-0.094
+ETHUSDT,A4 climax volume,15,séance NY,2026,1022,-0.0961
+ETHUSDT,A4 climax volume,60,toutes heures,2024,3092,-0.1274
+ETHUSDT,A4 climax volume,60,toutes heures,2025,3209,-0.1196
+ETHUSDT,A4 climax volume,60,toutes heures,2026,2968,-0.1167
+ETHUSDT,A4 climax volume,60,séance NY,2024,775,-0.1374
+ETHUSDT,A4 climax volume,60,séance NY,2025,809,-0.1647
+ETHUSDT,A4 climax volume,60,séance NY,2026,753,-0.0932

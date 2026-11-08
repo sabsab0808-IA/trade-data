@@ -1,0 +1,171 @@
+marche,signal,annee,n,moy_R,t,gagnants
+ES,B1 règle des 80 %,2010,26,-0.2246,-1.6713,46.1538
+ES,B1 règle des 80 %,2011,48,-0.042,-0.4131,58.3333
+ES,B1 règle des 80 %,2012,46,-0.0228,-0.2888,67.3913
+ES,B1 règle des 80 %,2013,41,-0.0242,-0.2509,58.5366
+ES,B1 règle des 80 %,2014,63,0.0364,0.4507,69.8413
+ES,B1 règle des 80 %,2015,39,-0.0863,-0.8167,53.8462
+ES,B1 règle des 80 %,2016,51,-0.0042,-0.0433,62.7451
+ES,B1 règle des 80 %,2017,52,-0.0907,-1.0387,57.6923
+ES,B1 règle des 80 %,2018,44,0.1753,1.7174,65.9091
+ES,B1 règle des 80 %,2019,40,-0.0507,-0.5855,57.5
+ES,B1 règle des 80 %,2020,42,-0.0353,-0.3655,61.9048
+ES,B1 règle des 80 %,2021,33,0.0501,0.3802,66.6667
+ES,B1 règle des 80 %,2022,42,0.0631,0.655,69.0476
+ES,B1 règle des 80 %,2023,47,-0.0389,-0.3302,51.0638
+ES,B1 règle des 80 %,2024,43,-0.0946,-0.9083,55.814
+ES,B1 règle des 80 %,2025,51,0.027,0.2897,62.7451
+ES,B1 règle des 80 %,2026,25,0.0077,0.0649,56.0
+ES,B2 absorption extrême du jour,2010,20,-0.3261,-1.2035,35.0
+ES,B2 absorption extrême du jour,2011,50,-0.1925,-1.0412,36.0
+ES,B2 absorption extrême du jour,2012,69,-0.701,-6.2637,18.8406
+ES,B2 absorption extrême du jour,2013,48,-0.6817,-4.6322,18.75
+ES,B2 absorption extrême du jour,2014,28,-0.5506,-2.9026,25.0
+ES,B2 absorption extrême du jour,2015,27,-0.7299,-4.3691,18.5185
+ES,B2 absorption extrême du jour,2016,34,-0.3637,-1.7434,32.3529
+ES,B2 absorption extrême du jour,2017,42,-0.3483,-1.8974,33.3333
+ES,B2 absorption extrême du jour,2018,31,-0.5841,-3.035,22.5806
+ES,B2 absorption extrême du jour,2019,48,-0.4906,-3.3618,27.0833
+ES,B2 absorption extrême du jour,2020,28,0.0071,0.0288,46.4286
+ES,B2 absorption extrême du jour,2021,20,-0.4939,-2.1655,25.0
+ES,B2 absorption extrême du jour,2022,14,-0.2659,-0.796,28.5714
+ES,B2 absorption extrême du jour,2023,31,-0.234,-1.0602,35.4839
+ES,B2 absorption extrême du jour,2024,48,-0.1147,-0.6441,39.5833
+ES,B2 absorption extrême du jour,2025,25,0.0094,0.0344,36.0
+ES,B2 absorption extrême du jour,2026,25,-0.1809,-0.8347,36.0
+ES,B3 divergence delta estimé,2010,92,-0.267,-4.7054,36.9565
+ES,B3 divergence delta estimé,2011,200,-0.1837,-4.5197,40.0
+ES,B3 divergence delta estimé,2012,224,-0.2365,-6.6307,38.8393
+ES,B3 divergence delta estimé,2013,225,-0.2414,-6.5582,41.7778
+ES,B3 divergence delta estimé,2014,202,-0.2111,-4.7262,33.6634
+ES,B3 divergence delta estimé,2015,213,-0.205,-5.2577,40.3756
+ES,B3 divergence delta estimé,2016,215,-0.1364,-3.5731,48.3721
+ES,B3 divergence delta estimé,2017,181,-0.2931,-6.9089,35.3591
+ES,B3 divergence delta estimé,2018,180,-0.1603,-3.6259,43.3333
+ES,B3 divergence delta estimé,2019,181,-0.1219,-2.6318,40.884
+ES,B3 divergence delta estimé,2020,160,-0.1485,-2.8464,43.75
+ES,B3 divergence delta estimé,2021,139,-0.0658,-0.9832,41.7266
+ES,B3 divergence delta estimé,2022,121,-0.1834,-3.1001,38.843
+ES,B3 divergence delta estimé,2023,187,-0.0963,-2.2057,44.385
+ES,B3 divergence delta estimé,2024,149,-0.1511,-2.7655,42.953
+ES,B3 divergence delta estimé,2025,134,0.0018,0.0348,45.5224
+ES,B3 divergence delta estimé,2026,95,-0.042,-0.5776,44.2105
+ES,B4a retour VWAP (volume faible),2010,156,-0.2594,-3.3803,37.1795
+ES,B4a retour VWAP (volume faible),2011,345,-0.2522,-4.5992,35.942
+ES,B4a retour VWAP (volume faible),2012,321,-0.3541,-6.6833,32.7103
+ES,B4a retour VWAP (volume faible),2013,337,-0.3818,-7.7763,32.6409
+ES,B4a retour VWAP (volume faible),2014,316,-0.2851,-5.2601,34.4937
+ES,B4a retour VWAP (volume faible),2015,409,-0.2721,-5.3119,33.9853
+ES,B4a retour VWAP (volume faible),2016,395,-0.2569,-4.8856,34.1772
+ES,B4a retour VWAP (volume faible),2017,313,-0.3426,-6.2263,34.1853
+ES,B4a retour VWAP (volume faible),2018,409,-0.2382,-4.3663,33.0073
+ES,B4a retour VWAP (volume faible),2019,348,-0.1158,-1.9382,39.0805
+ES,B4a retour VWAP (volume faible),2020,383,-0.1997,-3.5879,33.6815
+ES,B4a retour VWAP (volume faible),2021,290,-0.2332,-3.591,32.7586
+ES,B4a retour VWAP (volume faible),2022,344,-0.1798,-3.0023,33.7209
+ES,B4a retour VWAP (volume faible),2023,363,-0.1416,-2.428,36.0882
+ES,B4a retour VWAP (volume faible),2024,351,-0.1616,-2.6464,36.1823
+ES,B4a retour VWAP (volume faible),2025,311,-0.1346,-2.1079,38.2637
+ES,B4a retour VWAP (volume faible),2026,214,-0.1813,-2.4383,35.0467
+ES,B4b cassure bande (volume fort),2010,161,-0.3567,-4.1091,29.8137
+ES,B4b cassure bande (volume fort),2011,375,-0.3379,-6.2961,32.2667
+ES,B4b cassure bande (volume fort),2012,352,-0.4012,-6.9383,26.9886
+ES,B4b cassure bande (volume fort),2013,346,-0.3356,-5.8534,30.6358
+ES,B4b cassure bande (volume fort),2014,334,-0.2558,-3.892,30.8383
+ES,B4b cassure bande (volume fort),2015,411,-0.2481,-4.0467,33.82
+ES,B4b cassure bande (volume fort),2016,363,-0.3243,-5.4163,30.854
+ES,B4b cassure bande (volume fort),2017,325,-0.3454,-5.5268,32.0
+ES,B4b cassure bande (volume fort),2018,405,-0.1758,-2.6326,33.3333
+ES,B4b cassure bande (volume fort),2019,327,-0.3589,-5.2311,27.5229
+ES,B4b cassure bande (volume fort),2020,328,-0.0016,-0.0211,40.2439
+ES,B4b cassure bande (volume fort),2021,254,0.0008,0.0089,39.3701
+ES,B4b cassure bande (volume fort),2022,238,0.1509,1.6065,46.6387
+ES,B4b cassure bande (volume fort),2023,306,0.0175,0.1793,38.8889
+ES,B4b cassure bande (volume fort),2024,325,-0.0466,-0.4673,34.1538
+ES,B4b cassure bande (volume fort),2025,257,-0.0067,-0.0661,38.9105
+ES,B4b cassure bande (volume fort),2026,178,0.0844,0.7746,42.6966
+NQ,B1 règle des 80 %,2010,29,-0.1085,-0.9007,51.7241
+NQ,B1 règle des 80 %,2011,44,0.2646,2.7285,72.7273
+NQ,B1 règle des 80 %,2012,52,-0.0717,-0.9266,57.6923
+NQ,B1 règle des 80 %,2013,51,-0.1364,-1.6142,47.0588
+NQ,B1 règle des 80 %,2014,56,0.0099,0.1138,66.0714
+NQ,B1 règle des 80 %,2015,41,0.0918,0.8141,60.9756
+NQ,B1 règle des 80 %,2016,43,-0.1528,-1.4905,37.2093
+NQ,B1 règle des 80 %,2017,47,-0.1523,-2.072,51.0638
+NQ,B1 règle des 80 %,2018,44,-0.0979,-0.9158,59.0909
+NQ,B1 règle des 80 %,2019,49,-0.0072,-0.0811,61.2245
+NQ,B1 règle des 80 %,2020,56,0.0401,0.439,64.2857
+NQ,B1 règle des 80 %,2021,46,-0.038,-0.428,58.6957
+NQ,B1 règle des 80 %,2022,45,-0.0041,-0.04,62.2222
+NQ,B1 règle des 80 %,2023,43,0.05,0.4742,67.4419
+NQ,B1 règle des 80 %,2024,36,0.0543,0.5166,52.7778
+NQ,B1 règle des 80 %,2025,51,-0.0182,-0.2553,54.902
+NQ,B1 règle des 80 %,2026,33,0.0995,0.8495,63.6364
+NQ,B2 absorption extrême du jour,2010,16,-0.3796,-1.3667,31.25
+NQ,B2 absorption extrême du jour,2011,57,-0.6104,-5.2095,19.2982
+NQ,B2 absorption extrême du jour,2012,66,-0.4475,-3.5088,27.2727
+NQ,B2 absorption extrême du jour,2013,63,-0.3755,-2.7255,31.746
+NQ,B2 absorption extrême du jour,2014,53,-0.6667,-5.2178,16.9811
+NQ,B2 absorption extrême du jour,2015,40,-0.3082,-1.6532,30.0
+NQ,B2 absorption extrême du jour,2016,28,-0.1858,-0.7805,32.1429
+NQ,B2 absorption extrême du jour,2017,46,-0.3816,-2.3065,28.2609
+NQ,B2 absorption extrême du jour,2018,19,-0.2941,-1.0754,26.3158
+NQ,B2 absorption extrême du jour,2019,39,-0.0654,-0.3355,35.8974
+NQ,B2 absorption extrême du jour,2020,13,-0.1327,-0.3876,38.4615
+NQ,B2 absorption extrême du jour,2021,7,-0.2726,-0.5489,28.5714
+NQ,B2 absorption extrême du jour,2022,11,-0.2398,-0.6642,36.3636
+NQ,B2 absorption extrême du jour,2023,23,-0.0929,-0.3504,39.1304
+NQ,B2 absorption extrême du jour,2024,16,0.0851,0.2476,37.5
+NQ,B2 absorption extrême du jour,2025,19,-0.3729,-1.3355,21.0526
+NQ,B2 absorption extrême du jour,2026,17,0.1887,0.5915,41.1765
+NQ,B3 divergence delta estimé,2010,59,-0.2282,-2.7614,37.2881
+NQ,B3 divergence delta estimé,2011,170,-0.1155,-2.1992,41.1765
+NQ,B3 divergence delta estimé,2012,184,-0.1353,-2.9538,39.6739
+NQ,B3 divergence delta estimé,2013,187,-0.1804,-4.511,39.0374
+NQ,B3 divergence delta estimé,2014,190,-0.0734,-1.4571,40.5263
+NQ,B3 divergence delta estimé,2015,209,-0.0873,-2.0467,42.1053
+NQ,B3 divergence delta estimé,2016,191,-0.0903,-1.9461,45.0262
+NQ,B3 divergence delta estimé,2017,139,-0.105,-2.0225,43.8849
+NQ,B3 divergence delta estimé,2018,162,-0.0332,-0.6711,51.2346
+NQ,B3 divergence delta estimé,2019,156,0.0138,0.2601,55.1282
+NQ,B3 divergence delta estimé,2020,163,-0.0034,-0.07,49.0798
+NQ,B3 divergence delta estimé,2021,115,0.0827,1.381,58.2609
+NQ,B3 divergence delta estimé,2022,93,-0.0993,-1.503,40.8602
+NQ,B3 divergence delta estimé,2023,121,-0.0094,-0.161,50.4132
+NQ,B3 divergence delta estimé,2024,101,-0.0388,-0.6326,47.5248
+NQ,B3 divergence delta estimé,2025,113,-0.0811,-1.3954,49.5575
+NQ,B3 divergence delta estimé,2026,85,-0.0867,-1.1727,45.8824
+NQ,B4a retour VWAP (volume faible),2010,126,-0.2865,-3.5002,34.9206
+NQ,B4a retour VWAP (volume faible),2011,369,-0.2152,-4.299,36.8564
+NQ,B4a retour VWAP (volume faible),2012,322,-0.2579,-4.7766,32.6087
+NQ,B4a retour VWAP (volume faible),2013,285,-0.2529,-4.4608,35.4386
+NQ,B4a retour VWAP (volume faible),2014,295,-0.2611,-4.5596,32.2034
+NQ,B4a retour VWAP (volume faible),2015,360,-0.183,-3.2829,34.1667
+NQ,B4a retour VWAP (volume faible),2016,305,-0.1362,-2.2346,39.3443
+NQ,B4a retour VWAP (volume faible),2017,274,-0.2048,-3.6548,37.2263
+NQ,B4a retour VWAP (volume faible),2018,363,-0.0321,-0.5415,40.2204
+NQ,B4a retour VWAP (volume faible),2019,301,0.0212,0.3357,46.1794
+NQ,B4a retour VWAP (volume faible),2020,368,-0.1156,-1.9893,36.413
+NQ,B4a retour VWAP (volume faible),2021,278,-0.1588,-2.4813,34.5324
+NQ,B4a retour VWAP (volume faible),2022,285,-0.1613,-2.5681,36.4912
+NQ,B4a retour VWAP (volume faible),2023,334,-0.1099,-1.8931,37.7246
+NQ,B4a retour VWAP (volume faible),2024,295,-0.0331,-0.4896,39.322
+NQ,B4a retour VWAP (volume faible),2025,268,-0.0349,-0.5134,42.5373
+NQ,B4a retour VWAP (volume faible),2026,194,-0.1157,-1.576,37.1134
+NQ,B4b cassure bande (volume fort),2010,128,-0.0669,-0.6409,35.1562
+NQ,B4b cassure bande (volume fort),2011,338,-0.1081,-1.7853,38.7574
+NQ,B4b cassure bande (volume fort),2012,333,-0.1909,-3.2265,35.4354
+NQ,B4b cassure bande (volume fort),2013,296,-0.1472,-2.1889,34.7973
+NQ,B4b cassure bande (volume fort),2014,294,-0.0387,-0.5293,41.1565
+NQ,B4b cassure bande (volume fort),2015,363,-0.0919,-1.3902,38.0165
+NQ,B4b cassure bande (volume fort),2016,278,-0.1059,-1.4176,34.8921
+NQ,B4b cassure bande (volume fort),2017,321,-0.1683,-1.9618,33.0218
+NQ,B4b cassure bande (volume fort),2018,313,-0.0552,-0.6941,36.4217
+NQ,B4b cassure bande (volume fort),2019,271,-0.1818,-2.0556,32.1033
+NQ,B4b cassure bande (volume fort),2020,274,0.0805,0.9238,44.8905
+NQ,B4b cassure bande (volume fort),2021,234,0.201,2.0026,47.4359
+NQ,B4b cassure bande (volume fort),2022,222,0.136,1.5609,48.1982
+NQ,B4b cassure bande (volume fort),2023,272,0.0764,0.6969,39.7059
+NQ,B4b cassure bande (volume fort),2024,270,-0.0912,-1.1505,39.2593
+NQ,B4b cassure bande (volume fort),2025,218,-0.041,-0.2948,35.3211
+NQ,B4b cassure bande (volume fort),2026,148,0.1286,1.2455,45.9459

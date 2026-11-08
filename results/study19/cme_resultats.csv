@@ -1,0 +1,21 @@
+marche,signal,periode,n,moy_R,t,gagnants,pnl_moyen_usd,placebo_975_R,annees_positives_pct
+ES,B1 règle des 80 %,test 2020-26,283,-0.0053,-0.1311,60.424,-0.2447,0.0617,57.1429
+ES,B1 règle des 80 %,train 2010-19,450,-0.0227,-0.7515,60.8889,-0.4889,-0.0146,20.0
+ES,B2 absorption extrême du jour,test 2020-26,191,-0.1594,-1.8154,36.6492,-2.5969,-0.1291,28.5714
+ES,B2 absorption extrême du jour,train 2010-19,397,-0.5063,-9.2757,26.1965,-4.2053,-0.3755,0.0
+ES,B3 divergence delta estimé,test 2020-26,985,-0.1009,-4.7434,43.1472,-3.7881,-0.0485,14.2857
+ES,B3 divergence delta estimé,train 2010-19,1913,-0.2029,-15.368,40.1986,-3.9104,-0.1828,0.0
+ES,B4a retour VWAP (volume faible),test 2020-26,2256,-0.175,-7.4822,35.1064,-6.2546,-0.0668,0.0
+ES,B4a retour VWAP (volume faible),train 2010-19,3349,-0.274,-15.5939,34.5775,-3.4434,-0.2572,0.0
+ES,B4b cassure bande (volume fort),test 2020-26,1886,0.0207,0.5715,39.7137,1.3179,-0.0064,57.1429
+ES,B4b cassure bande (volume fort),train 2010-19,3399,-0.3082,-15.3641,30.9797,-3.836,-0.2772,0.0
+NQ,B1 règle des 80 %,test 2020-26,310,0.0219,0.6065,60.6452,-2.9806,0.0677,57.1429
+NQ,B1 règle des 80 %,train 2010-19,456,-0.0356,-1.1932,56.7982,-0.7686,0.0181,30.0
+NQ,B2 absorption extrême du jour,test 2020-26,106,-0.1031,-0.8462,34.9057,-2.066,0.0544,28.5714
+NQ,B2 absorption extrême du jour,train 2010-19,427,-0.4043,-7.7139,27.1663,-2.4016,-0.2573,0.0
+NQ,B3 divergence delta estimé,test 2020-26,791,-0.0277,-1.2248,49.1783,-2.1707,0.0106,14.2857
+NQ,B3 divergence delta estimé,train 2010-19,1647,-0.0965,-6.1596,43.6551,-1.3673,-0.0801,10.0
+NQ,B4a retour VWAP (volume faible),test 2020-26,2022,-0.1043,-4.3052,37.6855,-7.7416,0.0142,0.0
+NQ,B4a retour VWAP (volume faible),train 2010-19,3000,-0.1722,-9.2443,37.0333,-2.086,-0.1069,10.0
+NQ,B4b cassure bande (volume fort),test 2020-26,1638,0.0645,1.6701,42.735,4.0979,0.0485,71.4286
+NQ,B4b cassure bande (volume fort),train 2010-19,2935,-0.1182,-5.0103,36.1158,-1.8192,-0.1156,0.0

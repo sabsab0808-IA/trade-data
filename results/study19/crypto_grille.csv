@@ -1,0 +1,16 @@
+marche,signal,sortie_min,tranche_utc,tendance_24h,volatilite,signal_tres_fort,n_train,net_train_pct,t_train,n_test,net_test_pct,t_test
+BTCUSDT,A1 continuation delta,15,06-12h,avec,moyenne,True,326,-0.0959,-6.2463,571,-0.1216,-14.7646
+BTCUSDT,A1 continuation delta,60,06-12h,avec,haute,False,270,-0.0543,-0.7023,134,-0.0681,-1.3996
+BTCUSDT,A2 absorption,15,00-06h,contre,basse,False,100,-0.115,-11.1461,332,-0.1036,-15.4645
+BTCUSDT,A3 divergence CVD,30,00-06h,avec,haute,False,379,-0.0534,-1.8478,131,-0.101,-2.514
+BTCUSDT,A3 divergence CVD,60,00-06h,contre,haute,False,344,-0.0486,-0.9083,128,-0.0236,-0.4215
+BTCUSDT,A4 climax volume,15,12-18h,avec,haute,False,248,-0.0399,-0.8959,105,0.0833,1.2193
+BTCUSDT,A4 climax volume,60,12-18h,avec,haute,False,220,0.0353,0.5389,84,0.0441,0.4507
+ETHUSDT,A1 continuation delta,15,18-24h,avec,haute,True,218,-0.0539,-1.164,133,-0.0737,-2.2641
+ETHUSDT,A1 continuation delta,60,18-24h,avec,haute,False,303,0.043,0.6247,140,-0.1456,-1.8074
+ETHUSDT,A2 absorption,15,00-06h,contre,basse,False,113,-0.103,-10.4643,220,-0.1153,-10.6849
+ETHUSDT,A2 absorption,60,18-24h,avec,basse,False,102,-0.1143,-2.8455,181,-0.1223,-5.227
+ETHUSDT,A3 divergence CVD,30,18-24h,avec,haute,False,385,-0.0667,-1.4172,188,-0.1263,-2.5228
+ETHUSDT,A3 divergence CVD,60,18-24h,avec,haute,False,326,-0.0524,-0.7981,163,-0.1113,-1.5812
+ETHUSDT,A4 climax volume,15,12-18h,avec,haute,False,175,0.01,0.1774,113,0.0271,0.3153
+ETHUSDT,A4 climax volume,60,12-18h,contre,haute,False,229,0.033,0.3306,124,-0.0184,-0.151
