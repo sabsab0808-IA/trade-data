@@ -8,6 +8,7 @@ const SORTIES = {I: [.12, -.06, 1800], R: [.08, -.08, 1800], K: [null, -.15, 144
 const DUREE = 30 * J;                  // le robot s'arrête seul après 30 jours
 const REGION = 'weur';
 const PALIERS = [[98240, .003], [49120, .0055], [19650, .0085], [9820, .0095], [4420, .01], [2460, .011], [1470, .0115], [420, .012], [0, .0125]];
+const FRAIS = CFG.retard - .5;          // l'âge donné par le site est arrondi à la seconde : prix publié au moins 2,5 s après la décision
 const frais = mc => PALIERS.find(p => mc >= p[0])[1];
 const arr = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
 const som = L => L.reduce((a, b) => a + b, 0), moy = L => som(L) / L.length;
@@ -130,7 +131,7 @@ export class Robot {
     const e = this.e;
     for (const o of [...e.ordres]) {
       const {mint: m, regle: r, temoin: w} = o, q = R[m], t = this.src.now(), ote = () => e.ordres.splice(e.ordres.indexOf(o), 1);
-      if (!q || q.ts < o.t) { if (t - o.t > CFG.attente) { ote(); e.perdus++; } continue; }
+      if (!q || q.ts < o.t + FRAIS) { if (t - o.t > CFG.attente) { ote(); e.perdus++; } continue; }
       ote();
       if (q.liq < CFG.liq) continue;
       const C = e.pos.filter(p => p.compte), g = r === 'K' ? 'K' : 'courte';
@@ -164,7 +165,7 @@ export class Robot {
     let clos = 0;
     for (const p of e.pos.filter(p => p.fin)) {
       const q = R[p.mint], why = p.fin;
-      if (why !== 'disparu' && (!q || q.ts < p.tf)) continue;
+      if (why !== 'disparu' && (!q || q.ts < p.tf + FRAIS)) continue;
       clos++;
       const v = q ? vente(q, p.k) * this.euro(q) : 0, t = this.src.now();
       if (p.compte) e.cash += v;

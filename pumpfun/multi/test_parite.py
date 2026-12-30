@@ -9,7 +9,7 @@ for i in range(N):
         if rnd.random()<.0002: P[m]*=.03
         if P[m]<9e-6 and rnd.random()<.05: P[m]=2e-5
         if m!='M03' or i<900 or i>1100:
-            if rnd.random()>.02: o[m]=dict(nom=m,pool='P'+m,px=P[m],liq=rnd.choice([250,800,2000]) if m=='M05' else 900,solusd=60.,mc=P[m]*1e9,v5=rnd.uniform(1,40),v60=rnd.uniform(20,200),v24=2000,b5=rnd.randint(5,40),s5=rnd.randint(5,30),c5=rnd.gauss(0,.05),vieux=rnd.choice([0,0,0,9,28,50]),age=(20 if m=='M07' else 40)*86400)
+            if rnd.random()>.02: o[m]=dict(nom=m,pool='P'+m,px=P[m],liq=rnd.choice([250,800,2000]) if m=='M05' else 900,solusd=60.,mc=P[m]*1e9,v5=rnd.uniform(1,40),v60=rnd.uniform(20,200),v24=2000,b5=rnd.randint(5,40),s5=rnd.randint(5,30),c5=rnd.gauss(0,.05),vieux=rnd.choice([0,0,0,1,2,3,9,28,50]),age=(20 if m=='M07' else 40)*86400)
     film.append(None if rnd.random()<.01 else o)
 def fiche(m):
     i=int(m[1:]);return dict(holders=dict(count=[2000,2000,500,2000][i%4] if i<12 else 3000,distribution_percentage=dict(top_10='0.6' if i==1 else '22')),developer_holding_percentage=None if i%2 else '1.5',mint_authority='no',freeze_authority='yes' if i==9 else 'no',launchpad_details=None if i==13 else dict(migrated_destination_pool_address='P'+m))

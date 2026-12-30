@@ -7,6 +7,7 @@ CFG=dict(depart=40.0,mise=8.0,plancher=28.0,places={'courte':2,'K':1},service=.0
 SORTIES={'I':(.12,-.06,1800),'R':(.08,-.08,1800),'K':(None,-.15,14400)}
 NOMS={'I':'Impulsion','R':'Rebond','K':'Nouveau sommet'}
 PALIERS=[(98240,.003),(49120,.0055),(19650,.0085),(9820,.0095),(4420,.01),(2460,.011),(1470,.0115),(420,.012),(0,.0125)]
+FRAIS=CFG['retard']-.5      # l'âge donné par le site est arrondi à la seconde : prix publié au moins 2,5 s après la décision
 def frais_pool(mc): return next(f for s,f in PALIERS if mc>=s)
 def achat(q,sol):
     net=(sol-CFG['reseau_sol'])/(1+frais_pool(q['mc'])+CFG['service'])
@@ -145,7 +146,7 @@ class Robot:
         e=s.e
         for o in list(e['ordres']):
             m,r,w=o['mint'],o['regle'],o['temoin'];q=R.get(m);t=s.src.now()
-            if not q or q['ts']<o['t']:
+            if not q or q['ts']<o['t']+FRAIS:
                 if t-o['t']>CFG['attente']: e['ordres'].remove(o);e['perdus']+=1
                 continue
             e['ordres'].remove(o)
@@ -177,7 +178,7 @@ class Robot:
         clos=0
         for p in [p for p in e['pos'] if 'fin' in p]:
             q=R.get(p['mint']);why=p['fin']
-            if why!='disparu' and (not q or q['ts']<p['tf']): continue
+            if why!='disparu' and (not q or q['ts']<p['tf']+FRAIS): continue
             clos+=1
             v=vente(q,p['k'])*s.euro(q) if q else 0.0;t=s.src.now()
             if p['compte']: e['cash']+=v

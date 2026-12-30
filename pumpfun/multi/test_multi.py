@@ -12,6 +12,12 @@ B=[[i*3600,1,2,1,1.5,10] for i in range(30)];h=29*3600
 assert not R.sommet(B,h);B[29]=[h,1,3,1,2.5,20];assert R.sommet(B,h);B[29][5]=19;assert not R.sommet(B,h);B[29][5]=20;assert not R.sommet(B[10:],h);assert not R.sommet(B[:-1],h)
 assert [R.frais_pool(x) for x in(100,500,9820,20000,1e6)]==[.0125,.012,.0095,.0085,.003]
 q=b;c=1-R.vente(q,R.achat(q,.15))/.15;assert .05<c<.06,c;print('aller-retour sans mouvement : -%.1f %%'%(100*c))
+s0=type('S',(),dict(now=lambda s:1003.4))();r0=R.Robot(s0,tempfile.mktemp(),random)
+r0.e.update(eurusd=1.16,ordres=[dict(mint='M',regle='I',temoin=False,t=1000.)])
+r0.remplit({'M':{**b,'ts':1000.4}});assert not r0.e['pos'] and r0.e['ordres']            # réponse d'avant l'attente : refusée
+r0.remplit({'M':{**b,'ts':1002.5}});assert r0.e['pos'] and not r0.e['ordres']
+p=r0.e['pos'][0];p.update(fin='stop',tf=1000.)
+r0.sorties({'M':{**b,'ts':1000.4}});assert r0.e['pos'];r0.sorties({'M':{**b,'ts':1002.5}});assert not r0.e['pos'] and r0.e['trades'][0]['why']=='stop'
 class Faux:
     """40 jetons, marche au hasard ; pannes et un effondrement"""
     def __init__(s): s.t=1.8e9;s.r=random.Random(2);s.n=0;s.p={f'M{i}':1e-5*(1+i) for i in range(40)};s.h={m:[] for m in s.p};s.mort=set();s.maj=s.t
