@@ -118,7 +118,8 @@ class Robot:
                 if now-p['der']>600: fin.append((p,'disparu'))
                 continue
             p['der']=now;p['val']=vente(q,p['k'])*s.euro(q);g=q['px']/p['px']-1;p['var']=g
-            if g>=tp: fin.append((p,'objectif'))
+            if q['liq']<5: fin.append((p,'pool vidé'))     # liquidité retirée : le prix affiché ne veut plus rien dire
+            elif g>=tp: fin.append((p,'objectif'))
             elif g<=sl: fin.append((p,'stop'))
             elif now-p['t']>=mx: fin.append((p,'temps'))
         if not fin: return
