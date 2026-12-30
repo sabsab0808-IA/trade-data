@@ -1,10 +1,8 @@
 name: Robot fictif à trois règles
 # Argent fictif : aucun secret, aucun portefeuille, aucun ordre envoyé.
 # Environ 14 jours, un passage de 5 h 45 à la fois. Pour l'arrêter : onglet Actions, ce lancement, « Cancel workflow ».
-on:
-  push:
-    branches: [claude/pumpfun-multi]
-    paths: [pumpfun/multi/robot_multi.py, .github/workflows/pumpfun-multi.yml]
+# Remplacé par Cloudflare le 30/12/2026 : ne démarre plus tout seul, pour ne jamais tourner en double.
+on: workflow_dispatch
 permissions:
   contents: write
 concurrency:

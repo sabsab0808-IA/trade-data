@@ -2,7 +2,7 @@
 python3 -I robot_multi.py --minutes 15 --etat etat.json"""
 import json,time,urllib.request,urllib.error,argparse,os,random,math,datetime as dt
 SOL='So11111111111111111111111111111111111111112'
-CFG=dict(depart=40.0,mise=8.0,plancher=28.0,places={'courte':2,'K':1},service=.005,glissement=.01,reseau_sol=.0005,retard=3,pas=10,scan=60,pause=3600,
+CFG=dict(depart=40.0,mise=8.0,plancher=28.0,places={'courte':2,'K':1},service=.005,glissement=.01,reseau_sol=.0005,retard=3,attente=60,pas=10,scan=60,pause=3600,
  age_j=30,mc=9820,liq=300,v24=500,porteurs=1000,top10=(3,50),createur=5)
 SORTIES={'I':(.12,-.06,1800),'R':(.08,-.08,1800),'K':(None,-.15,14400)}
 NOMS={'I':'Impulsion','R':'Rebond','K':'Nouveau sommet'}
@@ -44,18 +44,20 @@ class Direct:
     def now(s): return time.time()
     def sleep(s,x): time.sleep(max(0,x))
     def get(s,u,ua='paper-trading-client'):
-        with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':ua,'Accept':'application/json'}),timeout=12) as f: return json.load(f)
+        with urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':ua,'Accept':'application/json'}),timeout=12) as f:
+            s.age=float(f.headers.get('Age') or 0);return json.load(f)      # âge de la réponse gardée en cache par le site
     def eur(s): return s.get('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1d','Mozilla/5.0')['chart']['result'][0]['meta']['regularMarketPrice']
     def prix(s,mints):
         out={}
         for i in range(0,len(mints),30):
-            for p in s.get('https://api.dexscreener.com/tokens/v1/solana/'+','.join(mints[i:i+30])):
+            L=s.get('https://api.dexscreener.com/tokens/v1/solana/'+','.join(mints[i:i+30]));ts=s.now()-s.age
+            for p in L:
                 if p.get('dexId')!='pumpswap' or p['quoteToken']['address']!=SOL or not p.get('liquidity') or not p.get('priceUsd'): continue
                 a=p['baseToken']['address'];l=float(p['liquidity'].get('quote') or 0);n=float(p['priceNative'])
                 if n<=0 or l<=0 or (a in out and out[a]['liq']>=l): continue
                 su=float(p['priceUsd'])/n;v=p.get('volume') or {};c=p.get('priceChange') or {};x=(p.get('txns') or {}).get('m5') or {}
                 out[a]=dict(nom=p['baseToken'].get('symbol','?')[:20],pool=p['pairAddress'],px=n,liq=l,solusd=su,mc=float(p.get('marketCap') or 0)/su,v5=v.get('m5',0)/su,v60=v.get('h1',0)/su,v24=v.get('h24',0)/su,
-                 b5=x.get('buys',0),s5=x.get('sells',0),c5=c.get('m5',0)/100,age=s.now()-p['pairCreatedAt']/1000 if p.get('pairCreatedAt') else 0)
+                 b5=x.get('buys',0),s5=x.get('sells',0),c5=c.get('m5',0)/100,ts=ts,age=s.now()-p['pairCreatedAt']/1000 if p.get('pairCreatedAt') else 0)
         return out
     PAGES=[f'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page={i}' for i in range(1,8)]+[f'trending_pools?page={i}' for i in (1,2,3)]
     RECH=['search?q=pumpswap','search?q=pump%20SOL','search?q=pumpfun']
@@ -91,7 +93,7 @@ class Robot:
     def __init__(s,src,etat,alea,graines=()):
         s.src=src;s.f=etat;s.alea=alea;s.q={}
         if os.path.exists(etat): s.e=json.load(open(etat))
-        else: s.e=dict(fictif=True,debut=src.now(),cash=CFG['depart'],pos=[],trades=[],courbe=[],pause={},verdict={},vus={},ok={},bougie={},tour=0,erreurs=0,signaux=0)
+        else: s.e=dict(fictif=True,debut=src.now(),cash=CFG['depart'],pos=[],trades=[],courbe=[],pause={},verdict={},vus={},ok={},ordres=[],perdus=0,bougie={},tour=0,erreurs=0,signaux=0)
         for m in graines: s.e['vus'].setdefault(m,src.now())
         s.libre=0;s.prochain=0;s.decouv=0
     def sauve(s):
@@ -132,42 +134,57 @@ class Robot:
     def entre(s,cand):
         e=s.e;t=s.src.now();aut=s.autorises();prises=[]
         for m,r in cand:
-            if e['pause'].get(m+r,0)>t or any(p['mint']==m and p['regle']==r and not p['temoin'] for p in e['pos']): continue
+            if e['pause'].get(m+r,0)>t or any(p['mint']==m and p['regle']==r and not p['temoin'] for p in e['pos']+e['ordres']): continue
             autres=[x for x in aut if x!=m];prises.append((m,r,False))
             if autres: prises.append((s.alea.choice(autres),r,True))
         if not prises: return
-        s.src.sleep(CFG['retard']);R=s.maj(list({p[0] for p in prises})) or {}
-        for m,r,w in prises:
-            q=R.get(m)
-            if not q or q['liq']<CFG['liq']: continue
-            t=s.src.now();C=[p for p in e['pos'] if p['compte']];g='K' if r=='K' else 'courte'
+        e['ordres']+=[dict(mint=m,regle=r,temoin=w,t=t) for m,r,w in prises]
+        s.src.sleep(CFG['retard']);s.remplit(s.maj(list({p[0] for p in prises})) or {})
+    def remplit(s,R):
+        """un ordre n'est servi qu'à un prix plus récent que sa décision ; abandonné après 60 s"""
+        e=s.e
+        for o in list(e['ordres']):
+            m,r,w=o['mint'],o['regle'],o['temoin'];q=R.get(m);t=s.src.now()
+            if not q or q['ts']<o['t']:
+                if t-o['t']>CFG['attente']: e['ordres'].remove(o);e['perdus']+=1
+                continue
+            e['ordres'].remove(o)
+            if q['liq']<CFG['liq']: continue
+            C=[p for p in e['pos'] if p['compte']];g='K' if r=='K' else 'courte'
             c=not w and e['verdict'].get(r) not in('rejetée','non retenue') and e['cash']>=CFG['mise'] and s.valeur()>CFG['plancher'] and sum(('K' if p['regle']=='K' else 'courte')==g for p in C)<CFG['places'][g] and all(p['mint']!=m for p in C)
             k=achat(q,CFG['mise']/s.euro(q))
             if c: e['cash']-=CFG['mise']
             if not w: e['signaux']+=1;e['pause'][m+r]=t+SORTIES[r][2]+CFG['pause']
-            e['pos'].append(dict(mint=m,nom=q['nom'],regle=r,temoin=w,compte=c,t=t,px=q['px'],k=k,val=vente(q,k)*s.euro(q),der=t))
+            e['pos'].append(dict(mint=m,nom=q['nom'],regle=r,temoin=w,compte=c,t=t,re=round(t-o['t'],1),px=q['px'],k=k,val=vente(q,k)*s.euro(q),der=t))
     def sorties(s,R):
         e=s.e;t=s.src.now();fin=[]
         for p in e['pos']:
             tp,sl,mx=SORTIES[p['regle']];q=R.get(p['mint'])
             if not q:
-                if t-p['der']>600: fin.append((p,'disparu'))
+                if t-p['der']>600: p['fin']='disparu';p['tf']=t;fin.append(p)
                 continue
+            if 'fin' in p: continue                                     # vente déjà décidée, en attente d'un prix récent
             p['der']=t;p['val']=vente(q,p['k'])*s.euro(q);g=q['px']/p['px']-1
-            if tp is not None and g>=tp: fin.append((p,'objectif'))
-            elif g<=sl: fin.append((p,'stop'))
-            elif t-p['t']>=mx: fin.append((p,'temps'))
-        if not fin: return
-        s.src.sleep(CFG['retard']);R=s.maj(list({p['mint'] for p,_ in fin}))
-        if R is None: return
-        for p,why in fin:
-            q=R.get(p['mint'])
-            if not q and why!='disparu': continue
+            if tp is not None and g>=tp: why='objectif'
+            elif g<=sl: why='stop'
+            elif t-p['t']>=mx: why='temps'
+            else: continue
+            p['fin']=why;p['tf']=t;fin.append(p)
+        if fin:
+            s.src.sleep(CFG['retard']);x=s.maj(list({p['mint'] for p in fin}))
+            if x is None: return
+            R={**R,**x}
+        clos=0
+        for p in [p for p in e['pos'] if 'fin' in p]:
+            q=R.get(p['mint']);why=p['fin']
+            if why!='disparu' and (not q or q['ts']<p['tf']): continue
+            clos+=1
             v=vente(q,p['k'])*s.euro(q) if q else 0.0;t=s.src.now()
             if p['compte']: e['cash']+=v
-            e['trades'].append(dict(mint=p['mint'],nom=p['nom'],regle=p['regle'],temoin=p['temoin'],compte=p['compte'],t=round(p['t']),tx=round(t),px=p['px'],pxs=q['px'] if q else 0,net=round(v/CFG['mise']-1,5),why=why))
+            e['trades'].append(dict(mint=p['mint'],nom=p['nom'],regle=p['regle'],temoin=p['temoin'],compte=p['compte'],t=round(p['t']),tx=round(t),px=p['px'],pxs=q['px'] if q else 0,net=round(v/CFG['mise']-1,5),re=p['re'],rs=round(t-p['tf'],1),why=why))
             if not p['temoin']: e['pause'][p['mint']+p['regle']]=t+CFG['pause']
             e['pos'].remove(p)
+        if not clos: return
         for r in SORTIES:
             if r not in e['verdict']:
                 if bilan(e['trades'],r)['verdict']=='rejetée': e['verdict'][r]='rejetée'
@@ -182,12 +199,12 @@ class Robot:
         if scan:                                                      # jetons vus depuis 3 jours, ou déjà connus du socle
             e['vus']={m:v for m,v in e['vus'].items() if t-v<3*86400 or (m in s.q and socle(s.q[m])) or m in e['ok'] and e['ok'][m]['ok']}
             s.prochain=t+CFG['scan'];s.n=getattr(s,'n',-1)+1
-            V=sorted(e['vus']);k=(s.n*60)%max(len(V),1);suivis=list(set(V[k:k+60])|{m for m in V if e['ok'].get(m,{}).get('ok') or m in s.q and s.q[m]['mc']>=CFG['mc'] and s.q[m]['age']>=CFG['age_j']*86400}|{p['mint'] for p in e['pos']})
-        else: suivis=list({p['mint'] for p in e['pos']})
+            V=sorted(e['vus']);k=(s.n*60)%max(len(V),1);suivis=list(set(V[k:k+60])|{m for m in V if e['ok'].get(m,{}).get('ok') or m in s.q and s.q[m]['mc']>=CFG['mc'] and s.q[m]['age']>=CFG['age_j']*86400}|{p['mint'] for p in e['pos']+e['ordres']})
+        else: suivis=list({p['mint'] for p in e['pos']+e['ordres']})
         if suivis:
             R=s.maj(suivis)
             if R is not None:
-                s.sorties(R)
+                s.sorties(R);s.remplit(R)
                 if scan: s.entre([(m,r) for m in s.autorises() if m in R for r in courts(R[m])])
         s.lent()
         if scan and (not e['courbe'] or t-e['courbe'][-1][0]>=300): e['courbe'].append([round(t),round(s.valeur(),3)])

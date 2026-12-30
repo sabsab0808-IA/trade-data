@@ -22,7 +22,7 @@ Pause d'une heure par jeton et par règle après une sortie.
 8 euros par trade, 3 positions au plus : 2 pour les règles courtes, 1 pour K. Un seul trade à la fois par jeton. Plus d'achat sous 28 euros. Tous les signaux sont notés, même hors compte : le verdict porte sur tous.
 
 ## Coûts
-Par côté : barème du pool, service 0,5 %, glissement 1 %, réseau 0,0005 SOL, impact du pool. Retard de 3 s à l'entrée et à la sortie. Sorties contrôlées toutes les 10 s. Un jeton sans prix depuis 10 minutes compte comme une perte totale.
+Par côté : barème du pool, service 0,5 %, glissement 1 %, réseau 0,0005 SOL, impact du pool. Retard de 3 s au moins à l'entrée et à la sortie, et toujours à un prix publié après la décision : DexScreener peut servir une réponse gardée jusqu'à 30 s, son âge est donc contrôlé. Un achat non servi en 60 s est abandonné, une vente attend le premier prix récent. Le retard réel est noté pour chaque trade (correction du 30/12, avant le premier trade). Sorties contrôlées toutes les 10 s. Un jeton sans prix depuis 10 minutes compte comme une perte totale.
 
 ## Témoin
 À chaque signal, le robot note aussi l'achat d'un autre jeton autorisé tiré au hasard, avec la même sortie.

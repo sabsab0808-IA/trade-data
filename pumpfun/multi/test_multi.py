@@ -26,7 +26,7 @@ class Faux:
     def prix(s,L):
         s.sleep(.3);s.n+=1
         if s.n%50==0: raise OSError('panne simulée')
-        return {m:dict(nom=m,pool='P'+m,px=s.p[m],liq=800,solusd=60.,mc=max(s.p[m]*1e9,1),v5=30,v60=60,v24=2000,b5=20,s5=10,c5=s.p[m]/(s.h[m][-30] if len(s.h[m])>30 else s.p[m])-1,age=40*86400) for m in L if m in s.p and m!='M7'}
+        return {m:dict(nom=m,pool='P'+m,px=s.p[m],liq=800,solusd=60.,mc=max(s.p[m]*1e9,1),v5=30,v60=60,v24=2000,b5=20,s5=10,c5=s.p[m]/(s.h[m][-30] if len(s.h[m])>30 else s.p[m])-1,ts=s.t-s.r.choice([0,0,8,25]),age=40*86400) for m in L if m in s.p and m!='M7'}
     def page(s,i): return list(s.p)
     def recherche(s,i): return []
     def fiche(s,m): return {**a,'launchpad_details':dict(migrated_destination_pool_address='P'+m)}
@@ -44,6 +44,7 @@ for tour in range(3):
 e=r.e;C=[t for t in e['trades'] if t['compte']]
 att=40+sum(8*t['net'] for t in C)-8*sum(p['compte'] for p in e['pos']);assert abs(att-e['cash'])<.01,(att,e['cash'])
 assert mx['K']<=1 and mx['courte']<=2 and not any(t['temoin'] for t in C);assert {t['regle'] for t in e['trades']}=={'I','R','K'} and any(t['temoin'] for t in e['trades'])
+assert all(t['re']>=3 and t['rs']>=0 for t in e['trades']) and any(t['re']>10 for t in e['trades']) and any(t['rs']>10 for t in e['trades'])
 print('caisse juste',round(e['cash'],2),'| trades',len(e['trades']),'dont compte',len(C),'| max',mx,'| erreurs',e['erreurs'])
 def T(net,n,j): return [dict(regle='I',temoin=w,t=i*j*86400/n,tx=i*j*86400/n+60,net=(net if not w else -.05)+(.02 if i%2 else -.02)) for i in range(n) for w in(False,True)]
 assert R.bilan(T(-.05,60,10),'I')['verdict']=='rejetée' and R.bilan(T(-.05,40,10),'I')['verdict']=='en test'

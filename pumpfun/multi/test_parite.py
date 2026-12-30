@@ -9,7 +9,7 @@ for i in range(N):
         if rnd.random()<.0002: P[m]*=.03
         if P[m]<9e-6 and rnd.random()<.05: P[m]=2e-5
         if m!='M03' or i<900 or i>1100:
-            if rnd.random()>.02: o[m]=dict(nom=m,pool='P'+m,px=P[m],liq=rnd.choice([250,800,2000]) if m=='M05' else 900,solusd=60.,mc=P[m]*1e9,v5=rnd.uniform(1,40),v60=rnd.uniform(20,200),v24=2000,b5=rnd.randint(5,40),s5=rnd.randint(5,30),c5=rnd.gauss(0,.05),age=(20 if m=='M07' else 40)*86400)
+            if rnd.random()>.02: o[m]=dict(nom=m,pool='P'+m,px=P[m],liq=rnd.choice([250,800,2000]) if m=='M05' else 900,solusd=60.,mc=P[m]*1e9,v5=rnd.uniform(1,40),v60=rnd.uniform(20,200),v24=2000,b5=rnd.randint(5,40),s5=rnd.randint(5,30),c5=rnd.gauss(0,.05),vieux=rnd.choice([0,0,0,9,28,50]),age=(20 if m=='M07' else 40)*86400)
     film.append(None if rnd.random()<.01 else o)
 def fiche(m):
     i=int(m[1:]);return dict(holders=dict(count=[2000,2000,500,2000][i%4] if i<12 else 3000,distribution_percentage=dict(top_10='0.6' if i==1 else '22')),developer_holding_percentage=None if i%2 else '1.5',mint_authority='no',freeze_authority='yes' if i==9 else 'no',launchpad_details=None if i==13 else dict(migrated_destination_pool_address='P'+m))
@@ -24,7 +24,7 @@ class Src:
     def prix(s,L):
         s.t+=.5;o=film[s.n%N];s.n+=1
         if o is None: raise OSError('panne')
-        return {m:dict(o[m]) for m in sorted(L) if m in o}
+        return {m:dict(o[m],ts=s.t-o[m]['vieux']) for m in sorted(L) if m in o}
     def lent(s):
         s.g+=1
         if s.g%9==0: raise R.urllib.error.HTTPError('u',429,'x',None,None)
@@ -45,7 +45,7 @@ r.sauve();e=r.e
 open(d+'/t.mjs','w').write("import fs from 'fs';import {Robot,neuf,bilan,examen} from "+json.dumps('file://'+ici+'/worker.js')+";const d=JSON.parse(fs.readFileSync("+json.dumps(d+'/d.json')+"""));let i=0;const {M,film}=d,N=film.length;
 const p=()=>{if(++s.g%9===0)throw Object.assign(Error('429'),{code:429})};
 const s={t:d.T0,n:0,g:0,b:0,now(){return this.t},async sleep(x){this.t+=Math.max(0,x)},async eur(){return 1.16},note(){},
-async prix(L){this.t+=.5;const o=film[this.n++%N];if(!o)throw Error('panne');return Object.fromEntries(L.filter(m=>m in o).sort().map(m=>[m,{...o[m]}]))},
+async prix(L){this.t+=.5;const o=film[this.n++%N];if(!o)throw Error('panne');return Object.fromEntries(L.filter(m=>m in o).sort().map(m=>[m,{...o[m],ts:this.t-o[m].vieux}]))},
 async page(i){p();return M.filter((_,j)=>j>=i%4&&(j-i%4)%4===0)},async recherche(){return M.slice(0,5)},async fiche(m){p();return d.F[m]},
 async bougies(){p();const h=Math.floor(this.t/3600)*3600-3600,r=[];for(let i=0;i<30;i++){const x=d.bou[this.b++%4000];r.push([h-i*3600,1,x[0],1,x[0]*(i?1:1.25),x[1]*(i?1:3)])}return r}};
 let e=neuf(s.t),r=new Robot(s,e,L=>L[Math.floor(d.tir[i++]*L.length)],M.slice(0,3));
@@ -60,9 +60,9 @@ def pareil(a,b): return abs(a-b)<=1e-4*max(1,abs(a)) if isinstance(a,(int,float)
 assert len(e['trades'])==len(j['trades'])>100,(len(e['trades']),len(j['trades']))
 for a,b in zip(e['trades'],j['trades']):
     for k in a: assert (abs(a[k]-b[k])<=2 if k in('t','tx') else pareil(a[k],b[k])),(k,a,b)
-assert abs(e['cash']-j['cash'])<1e-6 and all(e[k]==j[k] for k in('signaux','erreurs','tour','verdict')) and {m:(x['ok'],x.get('why')) for m,x in e['ok'].items()}=={m:(x['ok'],x.get('why')) for m,x in j['ok'].items()}
+assert abs(e['cash']-j['cash'])<1e-6 and all(e[k]==j[k] for k in('signaux','perdus','erreurs','tour','verdict')) and {m:(x['ok'],x.get('why')) for m,x in e['ok'].items()}=={m:(x['ok'],x.get('why')) for m,x in j['ok'].items()}
 for k in 'IRK':
     for c,v in e['bilan'][k].items():
         if c!='verdict': assert pareil(v,o['b'][k][c]),(k,c)
 C=collections.Counter((t['regle'],'témoin' if t['temoin'] else 'signal') for t in e['trades'])
-print('identiques :',len(e['trades']),'trades |',dict(C),'| caisse',round(e['cash'],3),'| fins',dict(collections.Counter(t['why'] for t in e['trades'])),'| refus',collections.Counter(x.get('why') for x in e['ok'].values()),'| verdicts',e['verdict'])
+print('identiques :',len(e['trades']),'trades |',dict(C),'| caisse',round(e['cash'],3),'| fins',dict(collections.Counter(t['why'] for t in e['trades'])),'| refus',collections.Counter(x.get('why') for x in e['ok'].values()),'| verdicts',e['verdict'],'| ordres perdus',e['perdus'],'| retards max',max(t['re'] for t in e['trades']),max(t['rs'] for t in e['trades']))

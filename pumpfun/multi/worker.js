@@ -2,7 +2,7 @@
 // Lit des prix publics. Ni portefeuille, ni clé, ni fonction d'envoi d'ordre.
 // Adresses publiques, en lecture seule : /etat.json et /sante.
 const SOL = 'So11111111111111111111111111111111111111112', J = 86400;
-const CFG = {depart: 40, mise: 8, plancher: 28, places: {courte: 2, K: 1}, service: .005, glissement: .01, reseau_sol: .0005, retard: 3, pas: 10, scan: 60, pause: 3600,
+const CFG = {depart: 40, mise: 8, plancher: 28, places: {courte: 2, K: 1}, service: .005, glissement: .01, reseau_sol: .0005, retard: 3, attente: 60, pas: 10, scan: 60, pause: 3600,
   age_j: 30, mc: 9820, liq: 300, v24: 500, porteurs: 1000, top10: [3, 50], createur: 5};
 const SORTIES = {I: [.12, -.06, 1800], R: [.08, -.08, 1800], K: [null, -.15, 14400]};
 const DUREE = 30 * J;                  // le robot s'arrête seul après 30 jours
@@ -71,7 +71,7 @@ export function examen(tr, regle) {
   return b !== null && b > 0 && moy(r.slice(0, -3)) > 0 && moy(N.slice(0, d)) > 0 && moy(N.slice(d)) > 0 && W.length > 0 && m > moy(W) ? 'retenue' : 'non retenue';
 }
 
-export const neuf = now => ({fictif: true, debut: now, cash: CFG.depart, pos: [], trades: [], courbe: [], pause: {}, verdict: {}, vus: {}, ok: {}, bougie: {}, tour: 0, erreurs: 0, signaux: 0});
+export const neuf = now => ({fictif: true, debut: now, cash: CFG.depart, pos: [], trades: [], courbe: [], pause: {}, verdict: {}, vus: {}, ok: {}, ordres: [], perdus: 0, bougie: {}, tour: 0, erreurs: 0, signaux: 0});
 export class Robot {
   constructor(src, etat, choix, graines = []) {
     this.src = src; this.e = etat; this.choix = choix;
@@ -116,48 +116,63 @@ export class Robot {
   async entre(cand) {
     const e = this.e, t0 = this.src.now(), aut = this.autorises(), prises = [];
     for (const [m, r] of cand) {
-      if ((e.pause[m + r] ?? 0) > t0 || e.pos.some(p => p.mint === m && p.regle === r && !p.temoin)) continue;
+      if ((e.pause[m + r] ?? 0) > t0 || [...e.pos, ...e.ordres].some(p => p.mint === m && p.regle === r && !p.temoin)) continue;
       const autres = aut.filter(x => x !== m); prises.push([m, r, false]);
       if (autres.length) prises.push([this.choix(autres), r, true]);
     }
     if (!prises.length) return;
+    for (const [mint, regle, temoin] of prises) e.ordres.push({mint, regle, temoin, t: t0});
     await this.src.sleep(CFG.retard);
-    const R = await this.maj([...new Set(prises.map(p => p[0]))]) ?? {};
-    for (const [m, r, w] of prises) {
-      const q = R[m];
-      if (!q || q.liq < CFG.liq) continue;
-      const t = this.src.now(), C = e.pos.filter(p => p.compte), g = r === 'K' ? 'K' : 'courte';
+    this.remplit(await this.maj([...new Set(prises.map(p => p[0]))]) ?? {});
+  }
+  /** un ordre n'est servi qu'à un prix plus récent que sa décision ; abandonné après 60 s */
+  remplit(R) {
+    const e = this.e;
+    for (const o of [...e.ordres]) {
+      const {mint: m, regle: r, temoin: w} = o, q = R[m], t = this.src.now(), ote = () => e.ordres.splice(e.ordres.indexOf(o), 1);
+      if (!q || q.ts < o.t) { if (t - o.t > CFG.attente) { ote(); e.perdus++; } continue; }
+      ote();
+      if (q.liq < CFG.liq) continue;
+      const C = e.pos.filter(p => p.compte), g = r === 'K' ? 'K' : 'courte';
       const c = !w && !['rejetée', 'non retenue'].includes(e.verdict[r]) && e.cash >= CFG.mise && this.valeur() > CFG.plancher
         && C.filter(p => (p.regle === 'K' ? 'K' : 'courte') === g).length < CFG.places[g] && C.every(p => p.mint !== m);
       const k = achat(q, CFG.mise / this.euro(q));
       if (c) e.cash -= CFG.mise;
       if (!w) { e.signaux++; e.pause[m + r] = t + SORTIES[r][2] + CFG.pause; }
-      e.pos.push({mint: m, nom: q.nom, regle: r, temoin: w, compte: c, t, px: q.px, k, val: vente(q, k) * this.euro(q), der: t});
+      e.pos.push({mint: m, nom: q.nom, regle: r, temoin: w, compte: c, t, re: arr(t - o.t, 1), px: q.px, k, val: vente(q, k) * this.euro(q), der: t});
     }
   }
   async sorties(R) {
     const e = this.e, now = this.src.now(), fin = [];
     for (const p of e.pos) {
       const [tp, sl, mx] = SORTIES[p.regle], q = R[p.mint];
-      if (!q) { if (now - p.der > 600) fin.push([p, 'disparu']); continue; }
+      if (!q) { if (now - p.der > 600) { p.fin = 'disparu'; p.tf = now; fin.push(p); } continue; }
+      if (p.fin) continue;                                           // vente déjà décidée, en attente d'un prix récent
       p.der = now; p.val = vente(q, p.k) * this.euro(q); const g = q.px / p.px - 1;
-      if (tp !== null && g >= tp) fin.push([p, 'objectif']);
-      else if (g <= sl) fin.push([p, 'stop']);
-      else if (now - p.t >= mx) fin.push([p, 'temps']);
+      if (tp !== null && g >= tp) p.fin = 'objectif';
+      else if (g <= sl) p.fin = 'stop';
+      else if (now - p.t >= mx) p.fin = 'temps';
+      else continue;
+      p.tf = now; fin.push(p);
     }
-    if (!fin.length) return;
-    await this.src.sleep(CFG.retard);
-    R = await this.maj([...new Set(fin.map(f => f[0].mint))]);
-    if (!R) return;
-    for (const [p, why] of fin) {
-      const q = R[p.mint];
-      if (!q && why !== 'disparu') continue;
+    if (fin.length) {
+      await this.src.sleep(CFG.retard);
+      const x = await this.maj([...new Set(fin.map(p => p.mint))]);
+      if (!x) return;
+      R = {...R, ...x};
+    }
+    let clos = 0;
+    for (const p of e.pos.filter(p => p.fin)) {
+      const q = R[p.mint], why = p.fin;
+      if (why !== 'disparu' && (!q || q.ts < p.tf)) continue;
+      clos++;
       const v = q ? vente(q, p.k) * this.euro(q) : 0, t = this.src.now();
       if (p.compte) e.cash += v;
-      e.trades.push({mint: p.mint, nom: p.nom, regle: p.regle, temoin: p.temoin, compte: p.compte, t: Math.round(p.t), tx: Math.round(t), px: p.px, pxs: q ? q.px : 0, net: arr(v / CFG.mise - 1, 5), why});
+      e.trades.push({mint: p.mint, nom: p.nom, regle: p.regle, temoin: p.temoin, compte: p.compte, t: Math.round(p.t), tx: Math.round(t), px: p.px, pxs: q ? q.px : 0, net: arr(v / CFG.mise - 1, 5), re: p.re, rs: arr(t - p.tf, 1), why});
       if (!p.temoin) e.pause[p.mint + p.regle] = t + CFG.pause;
       e.pos.splice(e.pos.indexOf(p), 1);
     }
+    if (!clos) return;
     for (const r of Object.keys(SORTIES)) if (!(r in e.verdict)) {
       if (bilan(e.trades, r).verdict === 'rejetée') e.verdict[r] = 'rejetée';
       else { const x = examen(e.trades, r); if (x) e.verdict[r] = x; }
@@ -167,7 +182,7 @@ export class Robot {
     const e = this.e, t = this.src.now();
     if (t - (e.eur_t ?? 0) > 3600) try { e.eurusd = await this.src.eur(); e.eur_t = t; } catch (x) { this.rate('eur', x); }
     if (!e.eurusd) return;
-    const scan = t >= e.prochain, P = e.pos.map(p => p.mint);
+    const scan = t >= e.prochain, P = [...e.pos, ...e.ordres].map(p => p.mint);
     let suivis = [...new Set(P)];
     if (scan) {
       for (const [m, v] of Object.entries(e.vus)) if (!(t - v < 3 * J || (m in e.q && socle(e.q[m])) || e.ok[m]?.ok)) delete e.vus[m];
@@ -178,7 +193,7 @@ export class Robot {
     if (suivis.length) {
       const R = await this.maj(suivis);
       if (R) {
-        await this.sorties(R);
+        await this.sorties(R); this.remplit(R);
         if (scan) await this.entre(this.autorises().filter(m => m in R).flatMap(m => courts(R[m]).map(r => [m, r])));
       }
     }
@@ -193,6 +208,7 @@ export class Robot {
 const G = 'https://api.geckoterminal.com/api/v2/networks/solana/';
 const PAGES = [1, 2, 3, 4, 5, 6, 7].map(i => `dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=${i}`).concat([1, 2, 3].map(i => `trending_pools?page=${i}`));
 const RECH = ['search?q=pumpswap', 'search?q=pump%20SOL', 'search?q=pumpfun'];
+const AGES = new WeakMap();
 class Direct {
   constructor(e) { this.e = e; e.journal ??= []; e.reseau ??= {}; }
   now() { return Date.now() / 1000; }
@@ -202,7 +218,9 @@ class Direct {
     const h = new URL(u).hostname, c = this.e.reseau[h] ??= [0, 0]; c[0]++;         // [appels, refus]
     const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json'}, signal: AbortSignal.timeout(12000)});
     if (!r.ok) { c[1]++; await r.body?.cancel(); throw Object.assign(Error('HTTP ' + r.status + ' ' + h), {code: r.status}); }
-    return r.json();
+    const j = await r.json();
+    if (j && typeof j === 'object') AGES.set(j, +(r.headers.get('Age') ?? (r.headers.get('cf-cache-status') === 'HIT' ? 30 : 0)));          // âge de la réponse gardée en cache par le site
+    return j;
   }
   async eur() {
     try { return (await this.lire('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1d')).chart.result[0].meta.regularMarketPrice; }
@@ -210,14 +228,14 @@ class Direct {
   }
   async prix(mints) {
     const out = {}, lots = [];
-    for (let i = 0; i < mints.length; i += 30) lots.push(this.lire('https://api.dexscreener.com/tokens/v1/solana/' + mints.slice(i, i + 30).join(',')));
-    for (const p of (await Promise.all(lots)).flat()) {
+    for (let i = 0; i < mints.length; i += 30) lots.push(this.lire('https://api.dexscreener.com/tokens/v1/solana/' + mints.slice(i, i + 30).join(',')).then(L => { const ts = this.now() - (AGES.get(L) || 0); return L.map(p => [p, ts]); }));
+    for (const [p, ts] of (await Promise.all(lots)).flat()) {
       if (p.dexId !== 'pumpswap' || p.quoteToken.address !== SOL || !p.liquidity || !p.priceUsd) continue;
       const a = p.baseToken.address, l = +(p.liquidity.quote || 0), n = +p.priceNative;
       if (!(n > 0) || !(l > 0) || (a in out && out[a].liq >= l)) continue;
       const su = +p.priceUsd / n, v = p.volume ?? {}, x = p.txns?.m5 ?? {};
       out[a] = {nom: (p.baseToken.symbol ?? '?').slice(0, 20), pool: p.pairAddress, px: n, liq: l, solusd: su, mc: +(p.marketCap || 0) / su, v5: (v.m5 ?? 0) / su, v60: (v.h1 ?? 0) / su, v24: (v.h24 ?? 0) / su,
-        b5: x.buys ?? 0, s5: x.sells ?? 0, c5: (p.priceChange?.m5 ?? 0) / 100, age: p.pairCreatedAt ? this.now() - p.pairCreatedAt / 1000 : 0};
+        b5: x.buys ?? 0, s5: x.sells ?? 0, c5: (p.priceChange?.m5 ?? 0) / 100, ts, age: p.pairCreatedAt ? this.now() - p.pairCreatedAt / 1000 : 0};
     }
     return out;
   }
