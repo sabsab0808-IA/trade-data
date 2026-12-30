@@ -6,7 +6,7 @@ Argent fictif. Aucun portefeuille, aucune clé de portefeuille, aucun ordre.
 - Officiel et payant, éteint : nombre de tweets citant l'adresse du jeton (API X, counts/recent). Ne s'allume que si X_BEARER_TOKEN existe, 100 appels par jour au plus.
 
 ## Filtre commun
-Pool PumpSwap coté en SOL, adresse finissant par « pump », côté SOL >= 80 SOL, capitalisation / SOL du pool <= 30, pool d'au moins 3 min. GeckoTerminal doit confirmer que c'est le pool officiel de migration et que la création et le gel de jetons sont impossibles ; sinon le signal est noté comme refus, sans achat. Réduit le risque, ne le supprime pas.
+Pool PumpSwap coté en SOL, adresse finissant par « pump », côté SOL >= 80 SOL, capitalisation / SOL du pool <= 30, pool d'au moins 3 min. Ce doit être le pool officiel, celui que le programme Pump.fun crée lui-même à la migration ; son adresse se calcule. Sinon le signal est noté comme refus, sans achat. Réduit le risque, ne le supprime pas.
 ## Le marché confirme
 Sur 5 min : volume >= 30 SOL, au moins 100 trades, achats >= 1,3 x ventes, hausse entre 0 et +60 %.
 ## Quatre règles, jugées séparément
@@ -33,3 +33,4 @@ Le plafond de 30 entre capitalisation et SOL du pool limite la taille (environ 1
 ## Historique
 - v1, 18h10 : premier essai de 11 min, 3 signaux témoins, aucun achat fermé. Non compté.
 - v2, 18h30, avant tout achat fermé : exécution sur prix frais seulement, contrôle du pool officiel, moins d'appels (DexScreener refusait), marge par journée, z = 2,64, 14 jours. Seuils des règles et des sorties inchangés. Relecture par le Quant.
+- v2, 18h45 : même critère de pool officiel, mais calculé au lieu d'être demandé à GeckoTerminal, qui refusait 8 appels sur 11 et faisait manquer des signaux. Aucun seuil changé.

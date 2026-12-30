@@ -48,5 +48,8 @@ def memes(a, b, ou):
     elif isinstance(a, float) and b is not None: assert abs(a - b) <= max(2e-4 if ou.rsplit('.')[-1] in ('recu', 'net') else 1e-9, 1e-9 * abs(a)) or ou.endswith(('haut', 'depuis_decision')) and abs(a - b) < .11, (ou, a, b)
     else: assert a == b, (ou, a, b)
 for k in ('signaux', 'trades', 'pos', 'comptes', 'refus', 'fiches', 'x_jour', 'scans'): memes(e[k], j[k], k)
+V = ['DNMgZfE8MZCGqkubfEDDsxD9MXHL6Y7ed4j9P4jopump', 'GGUBQzLJSHoKnWj8bTQFTG5cHKS8EM5DD8GjB1rzpump', '5fZGv7jKWGrDTeHxV591JoVzWSfv4vCEjqTp7htiPMjC'] + [E.e58(rnd.randbytes(32)) for _ in range(60)]
+js2 = 'import {pool_officiel as p} from %s;console.log(JSON.stringify(await Promise.all(%s.map(p))))' % (json.dumps('file://' + ici + '/eclaireur.js'), json.dumps(V))
+assert json.loads(subprocess.run(['node', '--input-type=module', '-e', js2], check=True, capture_output=True, text=True).stdout) == [E.pool_officiel(m) for m in V]
 assert len(e['trades']) > 60
 print('identiques :', len(e['signaux']), 'signaux', dict(collections.Counter(x['regle'] for x in e['signaux'])), len(e['trades']), 'trades', dict(collections.Counter(t['why'] for t in e['trades'])), 'mise reprise', sum(t['mise_reprise'] for t in e['trades']), {k: round(v, 3) for k, v in e['comptes'].items()})

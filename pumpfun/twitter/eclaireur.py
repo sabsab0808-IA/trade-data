@@ -1,6 +1,6 @@
 """Éclaireur Twitter FICTIF. Lit des données publiques ; ni portefeuille, ni ordre. Règles : PROTOCOLE.md
 python3 eclaireur.py --minutes 15 --etat etat_twitter.json"""
-import argparse, json, os, re, time, urllib.parse, urllib.request
+import argparse, hashlib, json, os, re, time, urllib.parse, urllib.request
 SOL = 'So11111111111111111111111111111111111111112'
 CFG = dict(version=2, depart=40.0, mise=4.0, max_pos=3, plancher=28.0, retard=3, pas_scan=30, pas_sortie=10, attente_max=45, pause=7200,
            service=.005, glissement=.01, reseau_sol=.0005, stop=-.25, suiveur=.30, duree=1800, x_par_jour=100)
@@ -18,6 +18,29 @@ def lien_x(url):
     if c: return 'communaute:' + c[1], None
     p = ch.split('/')[0].lower()
     return None if p in ('i', 'search', 'home', 'hashtag', 'intent', '') else ('compte:' + p, None)
+
+# ---------- pool officiel, calculé sans réseau
+# Adresse que le programme Pump.fun crée lui-même à la migration (liquidité brûlée, création et gel abandonnés). Un autre pool peut être vidé par son auteur.
+B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+def d58(s):
+    n = 0
+    for c in s: n = n * 58 + B58.index(c)
+    return n.to_bytes(32, 'big')
+def e58(b):
+    n = int.from_bytes(b, 'big'); o = ''
+    while n: n, r = divmod(n, 58); o = B58[r] + o
+    return '1' * (len(b) - len(b.lstrip(b'\0'))) + o
+P = 2 ** 255 - 19; D = -121665 * pow(121666, -1, P) % P
+def sur_courbe(b):
+    y = int.from_bytes(b, 'little') & (2 ** 255 - 1); x = (y * y - 1) * pow(D * y * y + 1, -1, P) % P
+    return x == 0 or pow(x, (P - 1) // 2, P) == 1
+def derive(graines, prog):
+    for n in range(255, -1, -1):
+        h = hashlib.sha256(b''.join(graines) + bytes([n]) + prog + b'ProgramDerivedAddress').digest()
+        if not sur_courbe(h): return h
+PUMP, AMM = d58('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'), d58('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA')
+def pool_officiel(mint):
+    m = d58(mint); return e58(derive([b'pool', b'\0\0', derive([b'pool-authority', m], PUMP), m, d58(SOL)], AMM))
 
 # ---------- coûts
 def frais_pool(mc): return .0125 if mc < 420 else .012
@@ -102,12 +125,7 @@ class Direct:
                             v5=(p.get('volume', {}).get('m5') or 0) / su, b5=m5.get('buys', 0), s5=m5.get('sells', 0), c5=(p.get('priceChange', {}).get('m5') or 0) / 100,
                             age=s.now() - p['pairCreatedAt'] / 1000 if p.get('pairCreatedAt') else 0)   # âge inconnu : refusé
         return q, liens
-    def fiche(s, mint):
-        """Pool officiel de migration si création et gel sont impossibles, '' si refusé, None si inconnu pour l'instant."""
-        r = s.essaie('fiche', lambda: s.get(f'https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}/info'))
-        if r is None: return None
-        a = r['data']['attributes']; pool = (a.get('launchpad_details') or {}).get('migrated_destination_pool_address')
-        return pool if pool and a.get('mint_authority') == 'no' and a.get('freeze_authority') == 'no' else ''
+    def fiche(s, mint): return pool_officiel(mint)
     def mentions(s, mint):
         """API X officielle : tweets citant l'adresse (10 dernières min, 10 min d'avant)."""
         k = os.environ.get('X_BEARER_TOKEN')

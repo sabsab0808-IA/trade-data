@@ -15,6 +15,25 @@ export function lien_x(url) {
   const p = ch.split('/')[0].toLowerCase();
   return ['i', 'search', 'home', 'hashtag', 'intent', ''].includes(p) ? null : ['compte:' + p, null];
 }
+// Pool officiel, calculé sans réseau : l'adresse que le programme Pump.fun crée lui-même à la migration.
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz', P = 2n ** 255n - 19n;
+const big = b => b.reduce((n, x) => n * 256n + BigInt(x), 0n);
+function d58(s) { let n = 0n; for (const c of s) n = n * 58n + BigInt(B58.indexOf(c)); return Uint8Array.from({length: 32}, (_, i) => Number(n >> BigInt(8 * (31 - i)) & 255n)); }
+function e58(b) { let n = big(b), o = ''; while (n) { o = B58[Number(n % 58n)] + o; n /= 58n; } for (const x of b) { if (x) break; o = '1' + o; } return o; }
+function puis(a, e) { let r = 1n; a %= P; if (a < 0n) a += P; for (; e; e >>= 1n) { if (e & 1n) r = r * a % P; a = a * a % P; } return r; }
+const D = (P - 121665n) * puis(121666n, P - 2n) % P;
+function sur_courbe(b) { const y = big([...b].reverse()) & (2n ** 255n - 1n), x = (y * y - 1n) * puis(D * y * y + 1n, P - 2n) % P; return x === 0n || puis(x, (P - 1n) / 2n) === 1n; }
+const oct = s => new TextEncoder().encode(s);
+async function derive(graines, prog) {
+  for (let n = 255; n >= 0; n--) {
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', Uint8Array.from([...graines, [n], prog, oct('ProgramDerivedAddress')].flatMap(x => [...x]))));
+    if (!sur_courbe(h)) return h;
+  }
+}
+export async function pool_officiel(mint) {
+  const m = d58(mint), aut = await derive([oct('pool-authority'), m], d58('6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'));
+  return e58(await derive([oct('pool'), [0, 0], aut, m, d58(SOL)], d58('pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA')));
+}
 const frais = mc => mc < 420 ? .0125 : .012;
 export function achat(q, sol) {
   const net = (sol - CFG.reseau_sol) / (1 + frais(q.mc) + CFG.service);
@@ -232,12 +251,7 @@ export class Direct {
     }
     return [q, liens];
   }
-  async fiche(mint) {
-    const r = await this.essaie('fiche', `https://api.geckoterminal.com/api/v2/networks/solana/tokens/${mint}/info`);
-    if (!r) return null;
-    const a = r.data.attributes, pool = a.launchpad_details?.migrated_destination_pool_address;
-    return pool && a.mint_authority === 'no' && a.freeze_authority === 'no' ? pool : '';
-  }
+  fiche(mint) { return pool_officiel(mint); }
   async mentions(mint) {
     const r = await this.essaie('api_x', 'https://api.x.com/2/tweets/counts/recent?' + new URLSearchParams({query: `"${mint}"`, granularity: 'minute'}), {Authorization: 'Bearer ' + this.cle_x});
     if (!r) return null;

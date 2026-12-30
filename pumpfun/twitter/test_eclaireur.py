@@ -58,6 +58,9 @@ class Tests(unittest.TestCase):
     def test_pool_non_officiel(s):      # noté comme refus, jamais acheté
         for p in ('', 'AUTRE', None):
             r = joue(lambda t: cot(), tweet(T0 - 60), 100, pool=p); s.assertEqual(r.e['signaux'], []); s.assertEqual(r.e['pos'], []); s.assertEqual(len(r.e['refus']), 1)
+    def test_pool_officiel(s):      # deux pools confirmés par GeckoTerminal le 30/12 ; James a été vidé par son auteur
+        for m, p in {'DNMgZfE8MZCGqkubfEDDsxD9MXHL6Y7ed4j9P4jopump': 'wp8K3hZamQeq3qBd633VQcyJfSB5jpY2p8dbjEvGcQT', 'GGUBQzLJSHoKnWj8bTQFTG5cHKS8EM5DD8GjB1rzpump': '8HENqQoaGxJ3G9wgX1dgPB5X6YxpdYFzjK3nfZq2Giym'}.items(): s.assertEqual(E.pool_officiel(m), p)
+        s.assertNotEqual(E.pool_officiel('5fZGv7jKWGrDTeHxV591JoVzWSfv4vCEjqTp7htiPMjC'), 'G3GCVJJgPyJGNqujnwAUpeHyiN5arqpLENNvLC8ZshZh')
     def test_marge_par_jour(s):
         T = [dict(t=T0 + 86400 * (i // 10), net=.1 if i // 10 % 2 else -.1) for i in range(100)]
         n, m, b, h, j = bilan.stat([(t['t'], t['net']) for t in T]); s.assertEqual((n, j), (100, 10)); s.assertAlmostEqual(m, 0); s.assertLess(b, -.08)
