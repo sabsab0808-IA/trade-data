@@ -25,6 +25,7 @@ Les bougies de K sont construites avec les relevés du robot, un par minute : au
 
 ## Pourquoi +20 / -10 (version 2 du 30/12, avant tout trade)
 La version 1 visait +12/-6 et +8/-8. La Contre-expertise a montré qu'après frais il fallait 59 à 66 % et 78 à 87 % de sorties gagnantes, contre 33 et 50 % pour un prix sans tendance. Avec +20/-10, il en faut 49 à 53 %, contre 33 %. L'écart reste grand : ces règles peuvent très bien perdre. Les entrées n'ont pas changé.
+Cette sortie n'est pas neuve : le 15/10, +20/-10 a déjà été essayée avec des entrées proches et des jetons moins filtrés, et elle perdait après frais (Élan -4,7 %, Repli -6,1 % par trade). Les deux règles modifiées comptent donc comme deux nouveaux essais au registre.
 
 ## Compte de 40 euros
 8 euros par trade, 3 positions au plus : 2 pour les règles courtes, 1 pour K. Un seul trade à la fois par jeton. Plus d'achat sous 28 euros. Tous les signaux sont notés, même hors compte : le verdict porte sur tous.
