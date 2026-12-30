@@ -1,0 +1,82 @@
+name: Robot fictif Pump.fun
+# Argent fictif : aucun secret, aucun portefeuille, aucun ordre envoyé.
+on:
+  push:
+    branches: [claude/project-thread-pz2fdv]
+    paths: [pumpfun/robot.py, .github/workflows/pumpfun-fictif.yml]
+permissions:
+  contents: write
+concurrency:
+  group: pumpfun-fictif
+  cancel-in-progress: true
+jobs:
+  h1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: claude/project-thread-pz2fdv, fetch-depth: 1, sparse-checkout: pumpfun}
+      - name: Trader en fictif et noter le compte
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fin=$((SECONDS + 340*60)); m=4
+          while [ $SECONDS -lt $fin ]; do
+            python3 -u pumpfun/robot.py --minutes $m --etat pumpfun/etat.json; m=15
+            git add pumpfun/etat.json && git commit -qm "Robot fictif : relevé" || true
+            for i in 1 2 3; do git pull -q --rebase origin claude/project-thread-pz2fdv && git push -q origin HEAD:claude/project-thread-pz2fdv && break; sleep 5; done
+          done
+  h2:
+    needs: h1
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: claude/project-thread-pz2fdv, fetch-depth: 1, sparse-checkout: pumpfun}
+      - name: Trader en fictif et noter le compte
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fin=$((SECONDS + 340*60)); m=4
+          while [ $SECONDS -lt $fin ]; do
+            python3 -u pumpfun/robot.py --minutes $m --etat pumpfun/etat.json; m=15
+            git add pumpfun/etat.json && git commit -qm "Robot fictif : relevé" || true
+            for i in 1 2 3; do git pull -q --rebase origin claude/project-thread-pz2fdv && git push -q origin HEAD:claude/project-thread-pz2fdv && break; sleep 5; done
+          done
+  h3:
+    needs: h2
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: claude/project-thread-pz2fdv, fetch-depth: 1, sparse-checkout: pumpfun}
+      - name: Trader en fictif et noter le compte
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fin=$((SECONDS + 340*60)); m=4
+          while [ $SECONDS -lt $fin ]; do
+            python3 -u pumpfun/robot.py --minutes $m --etat pumpfun/etat.json; m=15
+            git add pumpfun/etat.json && git commit -qm "Robot fictif : relevé" || true
+            for i in 1 2 3; do git pull -q --rebase origin claude/project-thread-pz2fdv && git push -q origin HEAD:claude/project-thread-pz2fdv && break; sleep 5; done
+          done
+  h4:
+    needs: h3
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: claude/project-thread-pz2fdv, fetch-depth: 1, sparse-checkout: pumpfun}
+      - name: Trader en fictif et noter le compte
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fin=$((SECONDS + 340*60)); m=4
+          while [ $SECONDS -lt $fin ]; do
+            python3 -u pumpfun/robot.py --minutes $m --etat pumpfun/etat.json; m=15
+            git add pumpfun/etat.json && git commit -qm "Robot fictif : relevé" || true
+            for i in 1 2 3; do git pull -q --rebase origin claude/project-thread-pz2fdv && git push -q origin HEAD:claude/project-thread-pz2fdv && break; sleep 5; done
+          done
