@@ -1,4 +1,5 @@
 // Robot FICTIF Pump.fun sur Cloudflare. Traduction fidèle de pumpfun/robot.py (mêmes règles, frais et retards).
+// Seule différence, voulue : un ordre n'est servi qu'à un prix relevé APRÈS la décision (DexScreener garde ses réponses jusqu'à 30 s).
 // Lit des prix publics. Ni portefeuille, ni clé, ni fonction d'envoi d'ordre.
 // Adresses publiques, en lecture seule : /etat.json (même format que robot.py) et /sante.
 const SOL = 'So11111111111111111111111111111111111111112';
@@ -37,6 +38,17 @@ export class Robot {
     try { return await this.src.prix(mints); }
     catch (x) { this.e.erreurs++; this.src.note('prix', x); return null; }
   }
+  /** Prix servis à un ordre décidé à t0. Attend au plus 45 s un relevé postérieur ; rend ce qu'il a. */
+  async execute(mints, t0) {
+    await this.src.sleep(CFG.retard);                    // le retard d'un vrai ordre
+    if (!this.src.patient) return this.maj(mints);
+    const bons = {};
+    for (;;) {
+      for (const [m, q] of Object.entries(await this.maj(mints.filter(m => !(m in bons))) ?? {})) if (q.ts >= t0 + CFG.retard - .5) bons[m] = q;    // l'âge est donné à la seconde près
+      if (mints.every(m => m in bons) || this.src.now() - t0 > 40) return bons;
+      await this.src.sleep(5);
+    }
+  }
   async scan() {
     const e = this.e, m = await this.src.decouvre();
     let r = m.length ? await this.maj(m) : {};
@@ -48,8 +60,8 @@ export class Robot {
           if ((e.pause[`${a}|${k}-${x}`] ?? 0) <= this.src.now()) cand.push([a, `${k}-${x}`, q.px]);
     if (!cand.length) return;
     e.candidats += cand.length;
-    await this.src.sleep(CFG.retard);                    // le retard d'un vrai ordre
-    r = await this.maj([...new Set(cand.map(c => c[0]))]) ?? {};
+    const t0 = this.src.now();
+    r = await this.execute([...new Set(cand.map(c => c[0]))], t0) ?? {};
     for (const [a, strat, vu] of cand) {
       const q = r[a];
       if (!q || q.liq < 50) continue;
@@ -57,7 +69,7 @@ export class Robot {
         && e.pos.filter(p => p.compte).length < CFG.max_pos && !e.pos.some(p => p.compte && p.mint === a);
       const k = achat(q, CFG.mise / this.euro(q));
       if (c) e.cash -= CFG.mise;
-      e.pos.push({mint: a, nom: q.nom, strat, compte: c, t: now, px: q.px, vu, k, mise: CFG.mise, val: vente(q, k) * this.euro(q), der: now});
+      e.pos.push({mint: a, nom: q.nom, strat, compte: c, t: now, px: q.px, vu, k, mise: CFG.mise, val: vente(q, k) * this.euro(q), der: now, re: arr(now - t0, 1)});
       e.pause[`${a}|${strat}`] = now + SORTIES[strat.slice(-2)][2] + CFG.pause;
     }
   }
@@ -70,22 +82,24 @@ export class Robot {
     for (const p of e.pos) {
       const [tp, sl, mx] = SORTIES[p.strat.slice(-2)], q = r[p.mint];
       if (!q) { if (now - p.der > 600) fin.push([p, 'disparu']); continue; }
+      const deja = this.src.patient && p.fin;            // vente décidée mais pas encore servie : on ne change pas d'avis
       p.der = now; p.val = vente(q, p.k) * this.euro(q); const g = q.px / p.px - 1; p.var = g;
-      if (q.liq < 5) fin.push([p, 'pool vidé']);         // liquidité retirée : le prix affiché ne veut plus rien dire
+      if (deja) fin.push([p, deja]);
+      else if (q.liq < 5) fin.push([p, 'pool vidé']);         // liquidité retirée : le prix affiché ne veut plus rien dire
       else if (g >= tp) fin.push([p, 'objectif']);
       else if (g <= sl) fin.push([p, 'stop']);
       else if (now - p.t >= mx) fin.push([p, 'temps']);
     }
     if (!fin.length) return;
-    await this.src.sleep(CFG.retard);
-    r = await this.maj([...new Set(fin.map(f => f[0].mint))]);
+    for (const [p, why] of fin) { p.fin = why; p.tf ??= now; }
+    r = await this.execute([...new Set(fin.map(f => f[0].mint))], now);
     if (!r) return;
     for (const [p, why] of fin) {
       const q = r[p.mint];
       if (!q && why !== 'disparu') continue;
       const v = q ? vente(q, p.k) * this.euro(q) : 0;
       if (p.compte) e.cash += v;
-      e.trades.push({mint: p.mint, nom: p.nom, strat: p.strat, compte: p.compte, t: p.t, tx: this.src.now(), px: p.px, pxs: q ? q.px : 0, mise: p.mise, recu: arr(v, 4), net: arr(v / p.mise - 1, 5), why});
+      e.trades.push({mint: p.mint, nom: p.nom, strat: p.strat, compte: p.compte, t: p.t, tx: this.src.now(), px: p.px, pxs: q ? q.px : 0, mise: p.mise, recu: arr(v, 4), net: arr(v / p.mise - 1, 5), re: p.re, rs: arr(this.src.now() - p.tf, 1), why});
       e.pos.splice(e.pos.indexOf(p), 1);
     }
   }
@@ -106,14 +120,18 @@ export class Robot {
 
 const PAGES = ['new_pools?page=1', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=1', 'trending_pools?page=1', 'dexes/pumpswap/pools?sort=h24_tx_count_desc&page=1', 'new_pools?page=2', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=2', 'trending_pools?page=2', 'dexes/pumpswap/pools?sort=h24_tx_count_desc&page=2', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=3'];
 const LISTES = ['token-profiles/latest/v1', 'token-boosts/latest/v1', 'token-boosts/top/v1', 'latest/dex/search?q=pumpswap', 'latest/dex/search?q=pump%20SOL', 'latest/dex/search?q=pumpfun'];
+const AGES = new WeakMap();              // âge d'une réponse gardée en mémoire par le site
 async function lire(u, e) {
   const h = new URL(u).hostname.split('.').at(-2), c = (e.reseau ??= {})[h] ??= [0, 0];      // [appels, refus]
   c[0]++;
   const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json'}, signal: AbortSignal.timeout(12000)});
   if (!r.ok) { c[1]++; await r.body?.cancel(); throw new Error('HTTP ' + r.status + ' ' + new URL(u).hostname); }
-  return r.json();
+  const j = await r.json();
+  if (j && typeof j === 'object') AGES.set(j, +(r.headers.get('Age') ?? (r.headers.get('cf-cache-status') === 'HIT' ? 30 : 0)));
+  return j;
 }
 class Direct {
+  patient = true;
   constructor(e) { this.e = e; e.vus ??= {}; e.tour ??= 0; e.n ??= 0; e.journal ??= []; }
   now() { return Date.now() / 1000; }
   sleep(s) { return new Promise(f => setTimeout(f, Math.max(0, s) * 1000)); }
@@ -145,17 +163,19 @@ class Direct {
   }
   async prix(mints) {
     const out = {};
-    for (let i = 0; i < mints.length; i += 30)
-      for (const p of await lire('https://api.dexscreener.com/tokens/v1/solana/' + mints.slice(i, i + 30).join(','), this.e)) {
+    for (let i = 0; i < mints.length; i += 30) {
+      const L = await lire('https://api.dexscreener.com/tokens/v1/solana/' + mints.slice(i, i + 30).join(','), this.e), ts = this.now() - (AGES.get(L) ?? 0);
+      for (const p of L) {
         if (p.dexId !== 'pumpswap' || p.quoteToken.address !== SOL || !p.liquidity) continue;
         const a = p.baseToken.address, l = +(p.liquidity.quote || 0), n = +p.priceNative;
         if ((a in out && out[a].liq >= l) || !(n > 0) || !(l > 0)) continue;
         const su = +p.priceUsd / n;
-        out[a] = {nom: (p.baseToken.symbol ?? '?').slice(0, 20), px: n, liq: l, solusd: su, mc: +(p.marketCap || p.fdv || 0) / su,
+        out[a] = {nom: (p.baseToken.symbol ?? '?').slice(0, 20), px: n, liq: l, solusd: su, ts, mc: +(p.marketCap || p.fdv || 0) / su,
           v5: (p.volume.m5 ?? 0) / su, v60: (p.volume.h1 ?? 0) / su, b5: p.txns.m5.buys, s5: p.txns.m5.sells,
           c5: (p.priceChange?.m5 ?? 0) / 100, c60: (p.priceChange?.h1 ?? 0) / 100,
           age: p.pairCreatedAt ? this.now() - p.pairCreatedAt / 1000 : 1e9};
       }
+    }
     return out;
   }
 }
@@ -208,7 +228,7 @@ export class RobotFictif {
 // Essai du 30/12/2026, 250 s, refus DexScreener : oc 0 %, eeur 15 %, enam 54 %, weur 68 %. Région choisie sur ces refus, pas sur les gains.
 const REGIONS = ['oc'];
 const PERIMES = [];                    // noms d'objets à effacer au prochain passage du veilleur
-const robot = (env, r) => env.ROBOT.get(env.ROBOT.idFromName('compte-' + r), {locationHint: r});
+const robot = (env, r) => env.ROBOT.get(env.ROBOT.idFromName('compte2-' + r), {locationHint: r});
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), r = u.searchParams.get('region') ?? REGIONS[0];
