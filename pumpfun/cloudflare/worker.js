@@ -1,0 +1,205 @@
+// Robot FICTIF Pump.fun sur Cloudflare. Traduction fidèle de pumpfun/robot.py (mêmes règles, frais et retards).
+// Lit des prix publics. Ni portefeuille, ni clé, ni fonction d'envoi d'ordre.
+// Adresses publiques, en lecture seule : /etat.json (même format que robot.py) et /sante.
+export const SOL = 'So11111111111111111111111111111111111111112';
+export const CFG = {depart: 40, mise: 8, max_pos: 3, plancher: 28, compte: 'D-S1', service: .005, glissement: .01, reseau_sol: .0005, retard: 3, pas_sortie: 10, pas_scan: 60, pause: 3600};
+export const SORTIES = {S1: [.20, -.10, 900], S2: [.50, -.20, 3600]};
+const DUREE = 7 * 86400;               // le robot s'arrête seul après 7 jours
+const frais = mc => mc < 420 ? .0125 : .012;
+const arr = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
+
+export function signaux(q, tirage) {
+  if (q.liq < 50 || q.v5 < 20 || q.b5 + q.s5 < 30) return [];
+  const r = [];
+  if (.1 <= q.c5 && q.c5 <= .6 && q.b5 >= 1.3 * Math.max(q.s5, 1) && q.v5 >= 1.5 * q.v60 / 12) r.push('A');
+  if (q.c60 >= .5 && -.35 <= q.c5 && q.c5 <= -.1) r.push('B');
+  if (300 <= q.age && q.age <= 1800 && q.b5 >= q.s5 && q.c5 > 0) r.push('C');
+  if (q.age > 86400 && q.liq >= 200 && .05 <= q.c60 && q.c60 <= .25 && .01 <= q.c5 && q.c5 <= .1) r.push('D');
+  if (tirage < 1 / 100) r.push('E');
+  return r;
+}
+// exécution : frais du pool, frais du service, réseau, impact sur le pool, glissement
+export function achat(q, sol) {
+  const net = (sol - CFG.reseau_sol) / (1 + frais(q.mc) + CFG.service);
+  return net / (q.px * (1 + net / q.liq) * (1 + CFG.glissement));
+}
+export function vente(q, k) {
+  let b = k * q.px; b = b / (1 + b / q.liq) * (1 - CFG.glissement);
+  return Math.max(0, b * (1 - frais(q.mc) - CFG.service) - CFG.reseau_sol);
+}
+export const neuf = now => ({fictif: true, config: CFG, debut: now, cash: CFG.depart, pos: [], trades: [], courbe: [], pause: {}, scans: 0, candidats: 0, erreurs: 0});
+
+export class Robot {
+  constructor(src, etat, tirage) { this.src = src; this.e = etat; this.tirage = tirage; }
+  euro(q) { return q.solusd / this.e.eurusd; }          // euros pour 1 SOL
+  valeur() { return this.e.cash + this.e.pos.filter(p => p.compte).reduce((s, p) => s + (p.val ?? p.mise), 0); }
+  async maj(mints) {
+    try { return await this.src.prix(mints); }
+    catch (x) { this.e.erreurs++; this.src.note('prix', x); return null; }
+  }
+  async scan() {
+    const e = this.e, m = await this.src.decouvre();
+    let r = m.length ? await this.maj(m) : {};
+    e.scans++;
+    const cand = [];
+    for (const [a, q] of Object.entries(r ?? {}))
+      for (const k of signaux(q, this.tirage()))
+        for (const x of Object.keys(SORTIES))
+          if ((e.pause[`${a}|${k}-${x}`] ?? 0) <= this.src.now()) cand.push([a, `${k}-${x}`, q.px]);
+    if (!cand.length) return;
+    e.candidats += cand.length;
+    await this.src.sleep(CFG.retard);                    // le retard d'un vrai ordre
+    r = await this.maj([...new Set(cand.map(c => c[0]))]) ?? {};
+    for (const [a, strat, vu] of cand) {
+      const q = r[a];
+      if (!q || q.liq < 50) continue;
+      const now = this.src.now(), c = strat === CFG.compte && e.cash >= CFG.mise && this.valeur() > CFG.plancher
+        && e.pos.filter(p => p.compte).length < CFG.max_pos && !e.pos.some(p => p.compte && p.mint === a);
+      const k = achat(q, CFG.mise / this.euro(q));
+      if (c) e.cash -= CFG.mise;
+      e.pos.push({mint: a, nom: q.nom, strat, compte: c, t: now, px: q.px, vu, k, mise: CFG.mise, val: vente(q, k) * this.euro(q), der: now});
+      e.pause[`${a}|${strat}`] = now + SORTIES[strat.slice(-2)][2] + CFG.pause;
+    }
+  }
+  async sorties() {
+    const e = this.e;
+    if (!e.pos.length) return;
+    let r = await this.maj([...new Set(e.pos.map(p => p.mint))]);
+    if (!r) return;
+    const now = this.src.now(), fin = [];
+    for (const p of e.pos) {
+      const [tp, sl, mx] = SORTIES[p.strat.slice(-2)], q = r[p.mint];
+      if (!q) { if (now - p.der > 600) fin.push([p, 'disparu']); continue; }
+      p.der = now; p.val = vente(q, p.k) * this.euro(q); const g = q.px / p.px - 1; p.var = g;
+      if (q.liq < 5) fin.push([p, 'pool vidé']);         // liquidité retirée : le prix affiché ne veut plus rien dire
+      else if (g >= tp) fin.push([p, 'objectif']);
+      else if (g <= sl) fin.push([p, 'stop']);
+      else if (now - p.t >= mx) fin.push([p, 'temps']);
+    }
+    if (!fin.length) return;
+    await this.src.sleep(CFG.retard);
+    r = await this.maj([...new Set(fin.map(f => f[0].mint))]);
+    if (!r) return;
+    for (const [p, why] of fin) {
+      const q = r[p.mint];
+      if (!q && why !== 'disparu') continue;
+      const v = q ? vente(q, p.k) * this.euro(q) : 0;
+      if (p.compte) e.cash += v;
+      e.trades.push({mint: p.mint, nom: p.nom, strat: p.strat, compte: p.compte, t: p.t, tx: this.src.now(), px: p.px, pxs: q ? q.px : 0, mise: p.mise, recu: arr(v, 4), net: arr(v / p.mise - 1, 5), why});
+      e.pos.splice(e.pos.indexOf(p), 1);
+    }
+  }
+  /** Un passage : scan chaque minute, sorties toutes les 10 s. */
+  async pas() {
+    const e = this.e, t = this.src.now();
+    if (t >= (e.prochain ?? 0)) {
+      if (t - (e.eur_t ?? 0) > 3600) try { e.eurusd = await this.src.eur(); e.eur_t = t; } catch (x) { this.src.note('eur', x); }
+      e.prochain = t + CFG.pas_scan;
+      if (e.eurusd) await this.scan();
+      e.courbe.push([Math.round(this.src.now()), arr(this.valeur(), 3)]);
+    }
+    await this.sorties();
+    e.maj = this.src.now();
+    for (const [k, v] of Object.entries(e.pause)) if (v <= e.maj) delete e.pause[k];
+  }
+}
+
+const PAGES = ['new_pools?page=1', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=1', 'trending_pools?page=1', 'dexes/pumpswap/pools?sort=h24_tx_count_desc&page=1', 'new_pools?page=2', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=2', 'trending_pools?page=2', 'dexes/pumpswap/pools?sort=h24_tx_count_desc&page=2', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=3'];
+const LISTES = ['token-profiles/latest/v1', 'token-boosts/latest/v1', 'token-boosts/top/v1', 'latest/dex/search?q=pumpswap', 'latest/dex/search?q=pump%20SOL', 'latest/dex/search?q=pumpfun'];
+async function lire(u) {
+  const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json'}, signal: AbortSignal.timeout(12000)});
+  if (!r.ok) { await r.body?.cancel(); throw new Error('HTTP ' + r.status + ' ' + new URL(u).hostname); }
+  return r.json();
+}
+class Direct {
+  constructor(e) { this.e = e; e.vus ??= {}; e.tour ??= 0; e.n ??= 0; e.journal ??= []; }
+  now() { return Date.now() / 1000; }
+  sleep(s) { return new Promise(f => setTimeout(f, Math.max(0, s) * 1000)); }
+  note(ou, x) { this.e.journal.push([Math.round(this.now()), ou, String(x?.message ?? x).slice(0, 120)]); this.e.journal = this.e.journal.slice(-40); }
+  async eur() {
+    try { return (await lire('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1d')).chart.result[0].meta.regularMarketPrice; }
+    catch (x) { this.note('eur yahoo', x); return (await lire('https://open.er-api.com/v6/latest/EUR')).rates.USD; }
+  }
+  async decouvre() {
+    const e = this.e, u = PAGES[e.tour % PAGES.length];
+    try {
+      for (const p of (await lire('https://api.geckoterminal.com/api/v2/networks/solana/' + u)).data) e.vus[p.relationships.base_token.data.id.replace(/^solana_/, '')] = Math.round(this.now());
+      e.tour++; e.gecko_ok = (e.gecko_ok ?? 0) + 1;
+    } catch (x) { e.gecko_ko = (e.gecko_ko ?? 0) + 1; this.note('decouverte', x); }
+    e.n++;
+    for (const l of e.n % 2 ? LISTES.slice(0, 2) : [LISTES[2], LISTES[3 + Math.floor(e.n / 2) % 3]])
+      try {
+        const r = await lire('https://api.dexscreener.com/' + l);
+        for (const p of Array.isArray(r) ? r : r.pairs ?? []) if (p.chainId === 'solana') e.vus[p.tokenAddress || p.baseToken.address] = Math.round(this.now());
+      } catch (x) { this.note('decouverte', x); }
+    for (const [m, t] of Object.entries(e.vus)) if (this.now() - t >= 2400 || m === SOL) delete e.vus[m];
+    return Object.keys(e.vus);
+  }
+  async prix(mints) {
+    const out = {};
+    for (let i = 0; i < mints.length; i += 30)
+      for (const p of await lire('https://api.dexscreener.com/tokens/v1/solana/' + mints.slice(i, i + 30).join(','))) {
+        if (p.dexId !== 'pumpswap' || p.quoteToken.address !== SOL || !p.liquidity) continue;
+        const a = p.baseToken.address, l = +(p.liquidity.quote || 0), n = +p.priceNative;
+        if ((a in out && out[a].liq >= l) || !(n > 0) || !(l > 0)) continue;
+        const su = +p.priceUsd / n;
+        out[a] = {nom: (p.baseToken.symbol ?? '?').slice(0, 20), px: n, liq: l, solusd: su, mc: +(p.marketCap || p.fdv || 0) / su,
+          v5: (p.volume.m5 ?? 0) / su, v60: (p.volume.h1 ?? 0) / su, b5: p.txns.m5.buys, s5: p.txns.m5.sells,
+          c5: (p.priceChange?.m5 ?? 0) / 100, c60: (p.priceChange?.h1 ?? 0) / 100,
+          age: p.pairCreatedAt ? this.now() - p.pairCreatedAt / 1000 : 1e9};
+      }
+    return out;
+  }
+}
+
+export class RobotFictif {
+  constructor(ctx) {
+    this.ctx = ctx; const s = this.sql = ctx.storage.sql;
+    s.exec('CREATE TABLE IF NOT EXISTS etat(id INTEGER PRIMARY KEY, j TEXT)');
+    s.exec('CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY, j TEXT)');
+    s.exec('CREATE TABLE IF NOT EXISTS courbe(t INTEGER PRIMARY KEY, v REAL)');
+    const l = [...s.exec('SELECT j FROM etat WHERE id=1')];
+    this.e = l.length ? JSON.parse(l[0].j) : neuf(Date.now() / 1000);
+    this.e.trades = []; this.e.courbe = [];              // seulement les nouveaux, écrits à chaque passage
+    this.robot = new Robot(new Direct(this.e), this.e, Math.random);
+  }
+  sauve() {
+    const {trades, courbe, ...reste} = this.e;
+    this.ctx.storage.transactionSync(() => {
+      for (const t of trades) this.sql.exec('INSERT INTO trades(j) VALUES(?)', JSON.stringify(t));
+      for (const [t, v] of courbe) this.sql.exec('INSERT OR REPLACE INTO courbe VALUES(?,?)', t, v);
+      this.sql.exec('INSERT OR REPLACE INTO etat VALUES(1,?)', JSON.stringify(reste));
+    });
+    this.e.trades.length = 0; this.e.courbe.length = 0;
+  }
+  fini() { return Date.now() / 1000 - this.e.debut > DUREE; }
+  async reveil() { if (!this.fini() && await this.ctx.storage.getAlarm() === null && !this.occupe) await this.ctx.storage.setAlarm(Date.now() + 100); }
+  async alarm() {
+    if (this.fini()) return;
+    const t = Date.now(); this.occupe = true;
+    try { await this.robot.pas(); } catch (x) { this.e.erreurs++; this.robot.src.note('passage', x); }
+    try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, t + CFG.pas_sortie * 1000)); }
+  }
+  async fetch(req) {
+    await this.reveil();
+    const u = new URL(req.url), h = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8'};
+    if (u.pathname === '/sante') {
+      const {vus, pause, pos, trades, courbe, config, ...r} = this.e;
+      return Response.json({...r, suivis: Object.keys(vus ?? {}).length, positions: pos.length, trades: this.sql.exec('SELECT count(*) n FROM trades').one().n, fini: this.fini()}, {headers: h});
+    }
+    const {vus, pause, journal, ...r} = this.e;
+    r.trades = [...this.sql.exec('SELECT j FROM trades ORDER BY id')].map(x => JSON.parse(x.j)).concat(this.e.trades);
+    r.courbe = [...this.sql.exec('SELECT t,v FROM (SELECT t,v FROM courbe ORDER BY t DESC LIMIT 3000) ORDER BY t')].map(x => [x.t, x.v]).concat(this.e.courbe);
+    return new Response(JSON.stringify(r), {headers: h});
+  }
+}
+const robot = env => env.ROBOT.get(env.ROBOT.idFromName('principal'));
+export default {
+  async fetch(req, env) {
+    const p = new URL(req.url).pathname;
+    if (req.method !== 'GET' || !['/etat.json', '/sante'].includes(p)) return new Response('Introuvable', {status: 404});
+    return robot(env).fetch(req);
+  },
+  // veilleur : relance le robot s'il s'est arrêté
+  async scheduled(_, env) { await (await robot(env).fetch('https://robot/sante')).body?.cancel(); },
+};
