@@ -4,7 +4,7 @@ import json,time,urllib.request,urllib.error,argparse,os,random,math,datetime as
 SOL='So11111111111111111111111111111111111111112'
 CFG=dict(depart=40.0,mise=8.0,plancher=28.0,places={'courte':2,'K':1},service=.005,glissement=.01,reseau_sol=.0005,retard=3,attente=60,pas=10,scan=60,pause=3600,
  age_j=30,mc=9820,liq=300,v24=500,porteurs=1000,top10=(3,50),createur=5)
-SORTIES={'I':(.12,-.06,1800),'R':(.08,-.08,1800),'K':(None,-.15,14400)}
+SORTIES={'I':(.20,-.10,3600),'R':(.20,-.10,3600),'K':(None,-.15,14400)}
 NOMS={'I':'Impulsion','R':'Rebond','K':'Nouveau sommet'}
 PALIERS=[(98240,.003),(49120,.0055),(19650,.0085),(9820,.0095),(4420,.01),(2460,.011),(1470,.0115),(420,.012),(0,.0125)]
 FRAIS=CFG['retard']-.5      # l'âge donné par le site est arrondi à la seconde : prix publié au moins 2,5 s après la décision
@@ -21,17 +21,15 @@ def courts(q):
         if .03<=q['c5']<=.15 and q['v5']>=3*pace and q['b5']>=1.3*max(q['s5'],1): r.append('I')
         if -.30<=q['c5']<=-.08 and q['v5']>=2*pace: r.append('R')
     return r
-def sommet(bougies,h):
-    """bougies [t,o,h,l,c,v] ; h : début de la dernière heure terminée"""
-    b={int(x[0]):x for x in bougies}
-    if h not in b or not any(t<=h-24*3600 for t in b): return False
-    av=[b[t] for t in range(h-24*3600,h,3600) if t in b]
-    return bool(av) and b[h][4]>max(x[2] for x in av) and b[h][5]>=2*sum(x[5] for x in av)/24
+def sommet(H,h):
+    """H : {heure: [plus haut, clôture, volume, relevés]} ; h : début de la dernière heure terminée"""
+    x=H.get(str(h));av=[H[str(t)] for t in range(h-24*3600,h,3600) if H.get(str(t),[0,0,0,0])[3]>=20]
+    return bool(x) and x[3]>=20 and len(av)>=22 and x[1]>max(a[0] for a in av) and x[2]>=2*sum(a[2] for a in av)/len(av)
 def socle(q): return q['mc']>=CFG['mc'] and q['liq']>=CFG['liq'] and q['v24']>=CFG['v24'] and q['age']>=CFG['age_j']*86400
 def fiche_ok(a,pool):
     """a : attributs GeckoTerminal. Rend (ok, raison)."""
     h=a.get('holders') or {};l=a.get('launchpad_details') or {}
-    try: n=int(h['count']);t=float(h['distribution_percentage']['top_10']);d=float(a.get('developer_holding_percentage') or 0)
+    try: n=int(h['count']);t=float(h['distribution_percentage']['top_10']);d=float(a['developer_holding_percentage'])
     except (KeyError,TypeError,ValueError): return False,'porteurs inconnus'
     if l.get('migrated_destination_pool_address')!=pool: return False,'pool non officiel'
     if a.get('mint_authority')!='no' or a.get('freeze_authority')!='no': return False,'création ou gel possible'
@@ -65,7 +63,6 @@ class Direct:
     def page(s,i): return [p['relationships']['base_token']['data']['id'].removeprefix('solana_') for p in s.get(s.G+s.PAGES[i%len(s.PAGES)])['data']]
     def recherche(s,i): return [p['baseToken']['address'] for p in s.get('https://api.dexscreener.com/latest/dex/'+s.RECH[i%3]).get('pairs') or [] if p.get('chainId')=='solana']
     def fiche(s,m): return s.get(s.G+f'tokens/{m}/info')['data']['attributes']
-    def bougies(s,pool): return s.get(s.G+f'pools/{pool}/ohlcv/hour?limit=60&currency=token')['data']['attributes']['ohlcv_list']
 
 def marge(tr,z):
     """moyenne, bas et haut de la marge, erreur calculée par journée"""
@@ -78,9 +75,9 @@ def marge(tr,z):
 def bilan(tr,regle):
     T=sorted((t for t in tr if t['regle']==regle and not t['temoin']),key=lambda t:t['tx']);W=[t for t in tr if t['regle']==regle and t['temoin']]
     if not T: return dict(n=0,verdict='en test')
-    m,b,h=marge(T,1.96);o=dict(n=len(T),net=m,bas=b,haut=h,gagnants=sum(t['net']>0 for t in T)/len(T),temoin=sum(t['net'] for t in W)/len(W) if W else None,verdict='en test')
-    # rejet, contrôlé au fil de l'eau
-    if len(T)>=50 and h is not None and h<0: o['verdict']='rejetée'
+    m,b,h=marge(T,1.96);h2=marge(T,2.8)[2];o=dict(n=len(T),net=m,bas=b,haut=h,gagnants=sum(t['net']>0 for t in T)/len(T),temoin=sum(t['net'] for t in W)/len(W) if W else None,verdict='en test')
+    # rejet, contrôlé au fil de l'eau : z = 2,8 pour environ 5 % de rejets à tort
+    if len(T)>=50 and len({t['t']//86400 for t in T})>=7 and h2 is not None and h2<0: o['verdict']='rejetée'
     return o
 def examen(tr,regle):
     """examen unique du succès ; None tant que les conditions ne sont pas réunies"""
@@ -94,7 +91,7 @@ class Robot:
     def __init__(s,src,etat,alea,graines=()):
         s.src=src;s.f=etat;s.alea=alea;s.q={}
         if os.path.exists(etat): s.e=json.load(open(etat))
-        else: s.e=dict(fictif=True,debut=src.now(),cash=CFG['depart'],pos=[],trades=[],courbe=[],pause={},verdict={},vus={},ok={},ordres=[],perdus=0,bougie={},tour=0,erreurs=0,signaux=0)
+        else: s.e=dict(fictif=True,debut=src.now(),cash=CFG['depart'],pos=[],trades=[],courbe=[],pause={},verdict={},vus={},ok={},ordres=[],perdus=0,bougie={},heures={},tour=0,erreurs=0,signaux=0)
         for m in graines: s.e['vus'].setdefault(m,src.now())
         s.libre=0;s.prochain=0;s.decouv=0
     def sauve(s):
@@ -108,30 +105,41 @@ class Robot:
         try: r=s.src.prix(mints);s.q.update(r);return r
         except Exception as x: s.rate('prix',x);return None
     def autorises(s):
-        t=s.src.now();return [m for m,o in s.e['ok'].items() if o['ok'] and t-o['t']<90000 and m in s.q and socle(s.q[m]) and s.q[m]['pool']==o['pool']]
+        t=s.src.now();return [m for m,o in s.e['ok'].items() if o['ok'] and t-o['t']<172800 and m in s.q and socle(s.q[m]) and s.q[m]['pool']==o['pool']]
     def lent(s):
         """au plus un appel GeckoTerminal par passage de 10 s"""
         e=s.e;t=s.src.now()
-        if t<s.libre: return
         try:
-            for m,q in s.q.items():                                    # 1. fiche des jetons qui passent le socle
-                if socle(q) and t-e['ok'].get(m,{}).get('t',0)>86400:
-                    e['ok'].setdefault(m,dict(ok=False,pool=q['pool'],t=0));e['ok'][m]['t']=t-86400+900   # échec : nouvel essai dans 15 min
-                    a=s.src.fiche(m);ok,why=fiche_ok(a,q['pool']);e['ok'][m]=dict(ok=ok,pool=q['pool'],t=t,why=why,nom=q['nom']);return
-            h=int(t//3600)*3600-3600
-            if 120<=t%3600<1500:                                      # 2. bougies de la règle K
-                for m in s.autorises():
-                    if e['bougie'].get(m,0)<h:
-                        b=s.src.bougies(s.q[m]['pool']);e['bougie'][m]=h
-                        if sommet(b,h): s.entre([(m,'K')])
-                        return
-            if t>=s.decouv:                                           # 3. découverte
+            if t>=s.libre:                                            # 1. fiche des jetons qui passent le socle, la moins récemment demandée d'abord
+                F=[m for m,q in s.q.items() if socle(q) and t-e['ok'].get(m,{}).get('t',0)>86400]
+                if F:
+                    m=min(F,key=lambda m:e['ok'].get(m,{}).get('essai',0));q=s.q[m];e['ok'].setdefault(m,dict(ok=False,pool=q['pool'],t=0))['essai']=t
+                    a=s.src.fiche(m);ok,why=fiche_ok(a,q['pool']);e['ok'][m]=dict(ok=ok,pool=q['pool'],t=t,essai=t,why=why,nom=q['nom']);return
+            if t>=s.decouv:                                           # 2. découverte
                 s.decouv=t+120;e['tour']+=1
-                for m in s.src.page(e['tour'])+s.src.recherche(e['tour']): e['vus'][m]=t
+                for m in s.src.recherche(e['tour']): e['vus'][m]=t
+                if e['tour']%5==0 and t>=s.libre:
+                    for m in s.src.page(e['tour']//5): e['vus'][m]=t
         except urllib.error.HTTPError as x:
             s.rate('lent',x)
-            if x.code==429: s.libre=t+30
+            if x.code==429: s.libre=t+20
         except Exception as x: s.rate('lent',x)
+    def heures(s,R):
+        """bougies d'une heure construites avec nos propres relevés, un par minute"""
+        e=s.e;t=s.src.now();A=s.autorises()
+        for m in A:
+            if m in R:
+                q=R[m];h=str(int(q['ts']//3600)*3600);H=e['heures'].setdefault(m,{});x=H.get(h,[0,0,0,0]);H[h]=[max(x[0],q['px']),q['px'],q['v60'],x[3]+1]
+        for m in list(e['heures']):
+            e['heures'][m]={h:x for h,x in e['heures'][m].items() if t-int(h)<27*3600}
+            if not e['heures'][m]: del e['heures'][m]
+        h=int(t//3600)*3600-3600;c=[]
+        if 60<=t%3600<1500:
+            for m in A:
+                if m in R and e['bougie'].get(m,0)<h:
+                    e['bougie'][m]=h
+                    if sommet(e['heures'].get(m,{}),h): c.append((m,'K'))
+        return c
     def entre(s,cand):
         e=s.e;t=s.src.now();aut=s.autorises();prises=[]
         for m,r in cand:
@@ -206,7 +214,7 @@ class Robot:
             R=s.maj(suivis)
             if R is not None:
                 s.sorties(R);s.remplit(R)
-                if scan: s.entre([(m,r) for m in s.autorises() if m in R for r in courts(R[m])])
+                if scan: s.entre([(m,r) for m in s.autorises() if m in R for r in courts(R[m])]+s.heures(R))
         s.lent()
         if scan and (not e['courbe'] or t-e['courbe'][-1][0]>=300): e['courbe'].append([round(t),round(s.valeur(),3)])
     def tourne(s,secondes):

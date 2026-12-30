@@ -7,9 +7,10 @@ assert R.socle(b) and not R.socle({**b,'age':20*86400}) and not R.socle({**b,'mc
 a=dict(holders=dict(count=2000,distribution_percentage=dict(top_10='20')),developer_holding_percentage='1',mint_authority='no',freeze_authority='no',launchpad_details=dict(migrated_destination_pool_address='P'))
 assert R.fiche_ok(a,'P')[0]
 for k,v in dict(holders={},developer_holding_percentage='9',mint_authority='yes',freeze_authority=None,launchpad_details=None).items(): assert not R.fiche_ok({**a,k:v},'P')[0],k
-assert not R.fiche_ok(a,'Q')[0];assert not R.fiche_ok({**a,'holders':dict(count=2000,distribution_percentage=dict(top_10='0.65'))},'P')[0]
-B=[[i*3600,1,2,1,1.5,10] for i in range(30)];h=29*3600
-assert not R.sommet(B,h);B[29]=[h,1,3,1,2.5,20];assert R.sommet(B,h);B[29][5]=19;assert not R.sommet(B,h);B[29][5]=20;assert not R.sommet(B[10:],h);assert not R.sommet(B[:-1],h)
+assert not R.fiche_ok({**a,'developer_holding_percentage':None},'P')[0];assert not R.fiche_ok(a,'Q')[0];assert not R.fiche_ok({**a,'holders':dict(count=2000,distribution_percentage=dict(top_10='0.65'))},'P')[0]
+h=30*3600;H={str(i*3600):[2,1.5,10,60] for i in range(6,30)};assert not R.sommet(H,h);H[str(h)]=[3,2.5,20,60];assert R.sommet(H,h)
+assert not R.sommet({**H,str(h):[3,2.5,19,60]},h) and not R.sommet({**H,str(h):[3,2,20,60]},h) and not R.sommet({**H,str(h):[3,2.5,20,19]},h)
+assert R.sommet({k:x for k,x in H.items() if int(k)>=8*3600},h) and not R.sommet({k:x for k,x in H.items() if int(k)>=9*3600},h)
 assert [R.frais_pool(x) for x in(100,500,9820,20000,1e6)]==[.0125,.012,.0095,.0085,.003]
 q=b;c=1-R.vente(q,R.achat(q,.15))/.15;assert .05<c<.06,c;print('aller-retour sans mouvement : -%.1f %%'%(100*c))
 s0=type('S',(),dict(now=lambda s:1003.4))();r0=R.Robot(s0,tempfile.mktemp(),random)
@@ -27,25 +28,27 @@ class Faux:
         while s.maj+10<=s.t:
             s.maj+=10
             for m in s.p: s.p[m]*=2.718**s.r.gauss(0,.012);s.h[m].append(s.p[m])
+            if s.r.random()<.012: s.p[s.r.choice(list(s.p))]*=1.7
             if s.r.random()<.0005: m=s.r.choice(list(s.p));s.p[m]*=.02
     def eur(s): return 1.16
     def prix(s,L):
         s.sleep(.3);s.n+=1
         if s.n%50==0: raise OSError('panne simulée')
-        return {m:dict(nom=m,pool='P'+m,px=s.p[m],liq=800,solusd=60.,mc=max(s.p[m]*1e9,1),v5=30,v60=60,v24=2000,b5=20,s5=10,c5=s.p[m]/(s.h[m][-30] if len(s.h[m])>30 else s.p[m])-1,ts=s.t-s.r.choice([0,0,8,25]),age=40*86400) for m in L if m in s.p and m!='M7'}
+        return {m:dict(nom=m,pool='P'+m,px=s.p[m],liq=800,solusd=60.,mc=max(s.p[m]*1e9,1),v5=30,v60=60 if s.r.random()<.9 else 300,v24=2000,b5=20,s5=10,c5=s.p[m]/(s.h[m][-30] if len(s.h[m])>30 else s.p[m])-1,ts=s.t-s.r.choice([0,0,8,25]),age=40*86400) for m in L if m in s.p and m!='M7'}
     def page(s,i): return list(s.p)
     def recherche(s,i): return []
     def fiche(s,m): return {**a,'launchpad_details':dict(migrated_destination_pool_address='P'+m)}
-    def bougies(s,p):
-        h=int(s.t//3600)*3600-3600;return [[h-i*3600,1,2,1,3 if i==0 else 1,40 if i==0 else 10] for i in range(30)]
 f=tempfile.mktemp();S=Faux();r=R.Robot(S,f,random.Random(1));mx={'K':0,'courte':0}
+n=0
 for tour in range(3):
-    fin=S.t+4*3600
+    fin=S.t+13*3600
     while S.t<fin:
-        x=S.t;r.passage();r.sauve();C=[p for p in r.e['pos'] if p['compte']]
+        x=S.t;r.passage();n+=1;C=[p for p in r.e['pos'] if p['compte']]
         for g in mx: mx[g]=max(mx[g],sum((p['regle']=='K')==(g=='K') for p in C))
         assert r.e['cash']>=-1e-9 and len({p['mint'] for p in C})==len(C)
+        if n%30==0: r.sauve()
         S.sleep(10-(S.t-x))
+    r.sauve()
     r=R.Robot(S,f,random.Random(1))          # coupure et reprise
 e=r.e;C=[t for t in e['trades'] if t['compte']]
 att=40+sum(8*t['net'] for t in C)-8*sum(p['compte'] for p in e['pos']);assert abs(att-e['cash'])<.01,(att,e['cash'])

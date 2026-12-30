@@ -4,9 +4,9 @@
 const SOL = 'So11111111111111111111111111111111111111112', J = 86400;
 const CFG = {depart: 40, mise: 8, plancher: 28, places: {courte: 2, K: 1}, service: .005, glissement: .01, reseau_sol: .0005, retard: 3, attente: 60, pas: 10, scan: 60, pause: 3600,
   age_j: 30, mc: 9820, liq: 300, v24: 500, porteurs: 1000, top10: [3, 50], createur: 5};
-const SORTIES = {I: [.12, -.06, 1800], R: [.08, -.08, 1800], K: [null, -.15, 14400]};
+const SORTIES = {I: [.20, -.10, 3600], R: [.20, -.10, 3600], K: [null, -.15, 14400]};
 const DUREE = 30 * J;                  // le robot s'arrête seul après 30 jours
-const REGION = 'weur';
+const REGION = 'oc';
 const PALIERS = [[98240, .003], [49120, .0055], [19650, .0085], [9820, .0095], [4420, .01], [2460, .011], [1470, .0115], [420, .012], [0, .0125]];
 const FRAIS = CFG.retard - .5;          // l'âge donné par le site est arrondi à la seconde : prix publié au moins 2,5 s après la décision
 const frais = mc => PALIERS.find(p => mc >= p[0])[1];
@@ -29,18 +29,17 @@ function courts(q) {
   }
   return r;
 }
-function sommet(bougies, h) {
-  const b = new Map(bougies.map(x => [Math.trunc(x[0]), x]));
-  if (!b.has(h) || ![...b.keys()].some(t => t <= h - J)) return false;
-  const av = [];
-  for (let t = h - J; t < h; t += 3600) if (b.has(t)) av.push(b.get(t));
-  return av.length > 0 && b.get(h)[4] > Math.max(...av.map(x => x[2])) && b.get(h)[5] >= 2 * som(av.map(x => x[5])) / 24;
+/** H : {heure: [plus haut, clôture, volume, relevés]} ; h : début de la dernière heure terminée */
+export function sommet(H, h) {
+  const x = H[h], av = [];
+  for (let t = h - J; t < h; t += 3600) if ((H[t]?.[3] ?? 0) >= 20) av.push(H[t]);
+  return !!x && x[3] >= 20 && av.length >= 22 && x[1] > Math.max(...av.map(a => a[0])) && x[2] >= 2 * som(av.map(a => a[2])) / av.length;
 }
 const socle = q => q.mc >= CFG.mc && q.liq >= CFG.liq && q.v24 >= CFG.v24 && q.age >= CFG.age_j * J;
 const nombre = x => { if (x === null || x === undefined || x === '' || !Number.isFinite(+x)) throw Error('inconnu'); return +x; };
 function fiche_ok(a, pool) {
   let n, t, d;
-  try { n = Math.trunc(nombre(a.holders.count)); t = nombre(a.holders.distribution_percentage.top_10); d = nombre(a.developer_holding_percentage || 0); }
+  try { n = Math.trunc(nombre(a.holders.count)); t = nombre(a.holders.distribution_percentage.top_10); d = nombre(a.developer_holding_percentage); }
   catch { return [false, 'porteurs inconnus']; }
   if (a.launchpad_details?.migrated_destination_pool_address !== pool) return [false, 'pool non officiel'];
   if (a.mint_authority !== 'no' || a.freeze_authority !== 'no') return [false, 'création ou gel possible'];
@@ -62,8 +61,8 @@ const separe = (tr, r) => [tr.filter(t => t.regle === r && !t.temoin).sort((a, b
 export function bilan(tr, regle) {
   const [T, W] = separe(tr, regle);
   if (!T.length) return {n: 0, verdict: 'en test'};
-  const [m, b, h] = marge(T, 1.96);
-  return {n: T.length, net: m, bas: b, haut: h, gagnants: T.filter(t => t.net > 0).length / T.length, temoin: W.length ? moy(W) : null, verdict: T.length >= 50 && h !== null && h < 0 ? 'rejetée' : 'en test'};
+  const [m, b, h] = marge(T, 1.96), h2 = marge(T, 2.8)[2], jours = new Set(T.map(t => Math.floor(t.t / J))).size;
+  return {n: T.length, net: m, bas: b, haut: h, gagnants: T.filter(t => t.net > 0).length / T.length, temoin: W.length ? moy(W) : null, verdict: T.length >= 50 && jours >= 7 && h2 !== null && h2 < 0 ? 'rejetée' : 'en test'};
 }
 export function examen(tr, regle) {
   const [T, W] = separe(tr, regle);
@@ -72,7 +71,7 @@ export function examen(tr, regle) {
   return b !== null && b > 0 && moy(r.slice(0, -3)) > 0 && moy(N.slice(0, d)) > 0 && moy(N.slice(d)) > 0 && W.length > 0 && m > moy(W) ? 'retenue' : 'non retenue';
 }
 
-export const neuf = now => ({fictif: true, debut: now, cash: CFG.depart, pos: [], trades: [], courbe: [], pause: {}, verdict: {}, vus: {}, ok: {}, ordres: [], perdus: 0, bougie: {}, tour: 0, erreurs: 0, signaux: 0});
+export const neuf = now => ({fictif: true, debut: now, cash: CFG.depart, pos: [], trades: [], courbe: [], pause: {}, verdict: {}, vus: {}, ok: {}, ordres: [], perdus: 0, bougie: {}, heures: {}, tour: 0, erreurs: 0, signaux: 0});
 export class Robot {
   constructor(src, etat, choix, graines = []) {
     this.src = src; this.e = etat; this.choix = choix;
@@ -88,31 +87,45 @@ export class Robot {
   }
   autorises() {
     const e = this.e, t = this.src.now();
-    return Object.entries(e.ok).filter(([m, o]) => o.ok && t - o.t < 90000 && m in e.q && socle(e.q[m]) && e.q[m].pool === o.pool).map(x => x[0]);
+    return Object.entries(e.ok).filter(([m, o]) => o.ok && t - o.t < 2 * J && m in e.q && socle(e.q[m]) && e.q[m].pool === o.pool).map(x => x[0]);
   }
   /** au plus un appel GeckoTerminal par passage */
   async lent() {
     const e = this.e, t = this.src.now();
-    if (t < e.libre) return;
     try {
-      for (const [m, q] of Object.entries(e.q))                      // 1. fiche des jetons qui passent le socle
-        if (socle(q) && t - (e.ok[m]?.t ?? 0) > J) {
-          e.ok[m] ??= {ok: false, pool: q.pool, t: 0}; e.ok[m].t = t - J + 900;       // échec : nouvel essai dans 15 min
+      if (t >= e.libre) {                                            // 1. fiche des jetons qui passent le socle, la moins récemment demandée d'abord
+        const F = Object.keys(e.q).filter(m => socle(e.q[m]) && t - (e.ok[m]?.t ?? 0) > J);
+        if (F.length) {
+          const essai = m => e.ok[m]?.essai ?? 0, m = F.reduce((a, b) => essai(b) < essai(a) ? b : a), q = e.q[m];
+          (e.ok[m] ??= {ok: false, pool: q.pool, t: 0}).essai = t;
           const [ok, why] = fiche_ok(await this.src.fiche(m), q.pool);
-          e.ok[m] = {ok, pool: q.pool, t, why, nom: q.nom}; return;
+          e.ok[m] = {ok, pool: q.pool, t, essai: t, why, nom: q.nom}; return;
         }
-      const h = Math.floor(t / 3600) * 3600 - 3600;
-      if (120 <= t % 3600 && t % 3600 < 1500)                        // 2. bougies de la règle K
-        for (const m of this.autorises()) if ((e.bougie[m] ?? 0) < h) {
-          const b = await this.src.bougies(e.q[m].pool); e.bougie[m] = h;
-          if (sommet(b, h)) await this.entre([[m, 'K']]);
-          return;
-        }
-      if (t >= e.decouv) {                                           // 3. découverte
-        e.decouv = t + 120; e.tour++;
-        for (const m of [...await this.src.page(e.tour), ...await this.src.recherche(e.tour)]) e.vus[m] = t;
       }
-    } catch (x) { this.rate('lent', x); if (x.code === 429) e.libre = t + 30; }
+      if (t >= e.decouv) {                                           // 2. découverte
+        e.decouv = t + 120; e.tour++;
+        for (const m of await this.src.recherche(e.tour)) e.vus[m] = t;
+        if (e.tour % 5 === 0 && t >= e.libre) for (const m of await this.src.page(e.tour / 5)) e.vus[m] = t;
+      }
+    } catch (x) { this.rate('lent', x); if (x.code === 429) e.libre = t + 20; }
+  }
+  /** bougies d'une heure construites avec nos propres relevés, un par minute */
+  heures(R) {
+    const e = this.e, t = this.src.now(), A = this.autorises(), c = [];
+    for (const m of A) if (m in R) {
+      const q = R[m], h = Math.floor(q.ts / 3600) * 3600, H = e.heures[m] ??= {}, x = H[h] ?? [0, 0, 0, 0];
+      H[h] = [Math.max(x[0], q.px), q.px, q.v60, x[3] + 1];
+    }
+    for (const [m, H] of Object.entries(e.heures)) {
+      for (const h of Object.keys(H)) if (t - h >= 27 * 3600) delete H[h];
+      if (!Object.keys(H).length) delete e.heures[m];
+    }
+    const h = Math.floor(t / 3600) * 3600 - 3600;
+    if (60 <= t % 3600 && t % 3600 < 1500) for (const m of A) if (m in R && (e.bougie[m] ?? 0) < h) {
+      e.bougie[m] = h;
+      if (sommet(e.heures[m] ?? {}, h)) c.push([m, 'K']);
+    }
+    return c;
   }
   async entre(cand) {
     const e = this.e, t0 = this.src.now(), aut = this.autorises(), prises = [];
@@ -195,7 +208,7 @@ export class Robot {
       const R = await this.maj(suivis);
       if (R) {
         await this.sorties(R); this.remplit(R);
-        if (scan) await this.entre(this.autorises().filter(m => m in R).flatMap(m => courts(R[m]).map(r => [m, r])));
+        if (scan) await this.entre(this.autorises().filter(m => m in R).flatMap(m => courts(R[m]).map(r => [m, r])).concat(this.heures(R)));
       }
     }
     await this.lent();
@@ -243,7 +256,6 @@ class Direct {
   async page(i) { return (await this.lire(G + PAGES[i % PAGES.length])).data.map(p => p.relationships.base_token.data.id.replace(/^solana_/, '')); }
   async recherche(i) { return ((await this.lire('https://api.dexscreener.com/latest/dex/' + RECH[i % 3])).pairs ?? []).filter(p => p.chainId === 'solana').map(p => p.baseToken.address); }
   async fiche(m) { return (await this.lire(G + `tokens/${m}/info`)).data.attributes; }
-  async bougies(pool) { return (await this.lire(G + `pools/${pool}/ohlcv/hour?limit=60&currency=token`)).data.attributes.ohlcv_list; }
 }
 const GRAINES = ['5GefefPX1mDs6ZJB1apYmz6fCTCiNJpHturZ9bvFpump', '5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2', '69LjZUUzxj3Cb3Fxeo1X4QpYEQTboApkhXTysPpbpump', '6NwarBvDkXhByqVp2Qkq5i9XbtA2B3Bwe8SWGu9vpump', '6nR8wBnfsmXfcdDr1hovJKjvFQxNSidN6XFyfAFZpump', '739dnZEG4yaBWFsY8L8ZwrfhGG6dhtCSercW8Umspump', '8J69rbLTzWWgUJziFY8jeu5tDwEPBwUz4pKBMr5rpump', '9Pfync3ejPC9eHqVzq3nYQJAhyhjqpnB9UsaSfLxpump', '9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump', 'A13oRB9FFaiUjfi6LdCg6p9ka1u8SfGkUFs4SKvPpump', 'Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump', 'Am8iBffqgaedfdK5XhtorbcRrKzwH9nyL3ySikQfpump', 'BCdwQBAn8dYB5YjTsoB6TdHAWokxv28k2oZUodERpump', 'BsbsB3WLq7vbY5En3MBCAsTrcwaCxNKY2Mp5pGuLpump', 'CSRRgTwf9o5KLgguS2M16aEAhV5PUUzfshrAAQ8opump', 'CTPoyCwkjMvoJwU4xvZZqoD8tiYk6yDchySiN5gGpump', 'Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump', 'Cm6fNnMk7NfzStP9CZpsQA2v3jjzbcYGAxdJySmHpump', 'DLGRpmkMGr7J4KD1xR5x2XjaGeQH64PLFQkyxNNSpump', 'EN2nnxrg8uUi6x2sJkzNPd2eT6rB9rdSoQNNaENA4RZA', 'Eg2ymQ2aQqjMcibnmTt8erC6Tvk9PVpJZCxvVPJz2agu', 'EpXtn6xGoZ4Y45vRjiDUHSCGbBoJD5FaEqZbF98YswH1', 'FeMbDoX7R1Psc4GEcvJdsbNbZA3bfztcyDCatJVJpump', 'Ge87EtsjwRQbHaqQmKRno69RFTwh9bfSsm99XNxTpump', 'GkyPYa7NnCFbduLknCfBfP7p8564X1VZhwZYJ6CZpump', 'H74CYmXgMkYHYuSRsZt6RJb4NYp2u72Vw8BS5huApump', 'HKZDfZnkHZxd9agRDNPyDv4iT6LmAurJnpRtj9wpump', 'J8PSdNP3QewKq2Z1JJJFDMaqF7KcaiJhR7gbr5KZpump', 'MukLDtJ8Cx9DxLbeyLRSWPSposTMWuwHANbuaudpump', 'XkeTXo1125vz5H9svJpGiw4JvLbN8VmMu9cmMvspump'];
 
@@ -279,10 +291,10 @@ export class RobotMulti {
   }
   async fetch(req) {
     if (!this.fini() && !this.occupe && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 100);
-    const {vus, pause, q, bougie, journal, ...r} = this.e, a = this.robot.autorises();
+    const {vus, pause, q, bougie, heures, journal, ...r} = this.e, a = this.robot.autorises();
     r.valeur = arr(this.robot.valeur(), 3); r.autorises = a.map(m => q[m].nom); r.fini = this.fini();
     r.bilan = Object.fromEntries(Object.keys(SORTIES).map(k => [k, {...bilan(r.trades, k), ...(k in r.verdict ? {verdict: r.verdict[k]} : {})}]));
-    if (new URL(req.url).pathname === '/sante') { r.trades = r.trades.length; delete r.courbe; r.journal = journal; r.suivis = Object.keys(vus).length; }
+    if (new URL(req.url).pathname === '/sante') { r.trades = r.trades.length; delete r.courbe; r.journal = journal; r.suivis = Object.keys(vus).length; r.heures = Object.fromEntries(Object.entries(heures ?? {}).map(([m, H]) => [q[m]?.nom ?? m, Object.keys(H).length])); }
     return Response.json(r, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
   }
 }
