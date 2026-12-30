@@ -2,19 +2,20 @@ import json, os, tempfile, unittest
 from unittest import mock
 import eclaireur as E, bilan
 T0 = 1798650000.0; A = 'A' * 40 + 'pump'
-def cot(px=1e-6, **k): return {**dict(nom='AAA', px=px, liq=200., solusd=60., mc=1000., v5=50., b5=100, s5=50, c5=.2, age=600), **k}
+def cot(px=1e-6, **k): return {**dict(nom='AAA', pool='P', px=px, liq=200., solusd=60., mc=1000., v5=50., b5=100, s5=50, c5=.2, age=600), **k}
 def tweet(t): return f'https://x.com/a/status/{(int(t * 1000) - 1288834974657) << 22}?s=20'
 class Faux:
-    def __init__(s, prix, lien, liens2=None): s.t = T0; s.p = prix; s.l = lien; s.l2 = liens2 or {}; s.appels = 0; s.m = None
+    def __init__(s, prix, lien, liens2=None): s.t = T0; s.p = prix; s.l = lien; s.l2 = liens2 or {}; s.appels = 0; s.pool = 'P'; s.vieux = lambda t: 0; s.m = None
     def now(s): return s.t
     def sleep(s, x): s.t += max(0, x)
     def eur(s): return 1.0
     def decouvre(s): return {A: s.l, **s.l2}
     def prix(s, ms):
-        c = s.p(s.t - T0); return ({A: c} if c and A in ms else {}), {}
+        c = s.p(s.t - T0); return ({A: {**c, 'lu': s.t - s.vieux(s.t - T0)}} if c and A in ms else {}), {}
+    def fiche(s, m): return s.pool
     def mentions(s, m): s.appels += 1; return s.m
-def joue(prix, lien, sec=2400, **k):
-    f = Faux(prix, lien, **k); r = E.Robot(f, os.path.join(tempfile.mkdtemp(), 'e.json')); r.tourne(sec); return r
+def joue(prix, lien, sec=2400, vieux=None, pool='P', **k):
+    f = Faux(prix, lien, **k); f.vieux = vieux or f.vieux; f.pool = pool; r = E.Robot(f, os.path.join(tempfile.mkdtemp(), 'e.json')); r.tourne(sec); return r
 def par(r): return {t['sortie']: t for t in r.e['trades']}
 class Tests(unittest.TestCase):
     def test_liens(s):
@@ -51,4 +52,13 @@ class Tests(unittest.TestCase):
             r = joue(lambda t: cot(), 'https://x.com/bob', 1200); s.assertEqual(r.src.appels, 3)
     def test_bilan(s):
         r = joue(lambda t: cot() if t < 30 else cot(3e-6), tweet(T0 - 60)); s.assertIn('pas encore décidable', bilan.bilan(r.e))
+    def test_prix_perime_refuse(s):      # réponse gardée 30 s : l'achat attend un prix postérieur à la décision
+        r = joue(lambda t: cot(1e-6 * (1 + t / 1000)), tweet(T0 - 60), 100, vieux=lambda t: (t + 20) % 30)
+        s.assertGreaterEqual(r.e['signaux'][0]['depuis_decision'], 2.5); s.assertGreater(r.e['signaux'][0]['px'], r.e['signaux'][0]['vu'])
+    def test_pool_non_officiel(s):      # noté comme refus, jamais acheté
+        for p in ('', 'AUTRE', None):
+            r = joue(lambda t: cot(), tweet(T0 - 60), 100, pool=p); s.assertEqual(r.e['signaux'], []); s.assertEqual(r.e['pos'], []); s.assertEqual(len(r.e['refus']), 1)
+    def test_marge_par_jour(s):
+        T = [dict(t=T0 + 86400 * (i // 10), net=.1 if i // 10 % 2 else -.1) for i in range(100)]
+        n, m, b, h, j = bilan.stat([(t['t'], t['net']) for t in T]); s.assertEqual((n, j), (100, 10)); s.assertAlmostEqual(m, 0); s.assertLess(b, -.08)
 if __name__ == '__main__': unittest.main()

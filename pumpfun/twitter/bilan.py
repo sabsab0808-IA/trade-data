@@ -1,24 +1,29 @@
 """Bilan selon PROTOCOLE.md : python3 bilan.py etat_twitter.json"""
 import json, math, sys, time
+Z = 2.64
 def stat(v):
-    n = len(v); m = sum(v) / n
-    s = math.sqrt(sum((x - m) ** 2 for x in v) / (n - 1)) if n > 1 else float('nan')
-    return n, m, m - 1.96 * s / math.sqrt(n), m + 1.96 * s / math.sqrt(n)
+    """v : [(heure, gain)]. Rend n, moyenne, bornes et jours, avec une erreur calculée par journée."""
+    n = len(v); m = sum(x for _, x in v) / n; J = {}
+    for t, x in v: J.setdefault(int(t // 86400), []).append(x - m)
+    g = len(J)
+    e = Z * math.sqrt(g / (g - 1) * sum(sum(x) ** 2 for x in J.values())) / n if g > 1 else math.inf
+    return n, m, m - e, m + e, g
 def bilan(e):
-    L = []; T = e['trades']; jours = lambda ts: len({time.strftime('%F', time.gmtime(t['t'])) for t in ts})
+    L = []; T = e['trades']
     for r in 'TMXH':
         for so in ('R15', 'R20'):
             ts = [t for t in T if t['regle'] == r and t['sortie'] == so]
             if not ts: continue
-            v = sorted(t['net'] for t in ts); n, m, b, h = stat(v)
-            L.append(f"{r} {so} : {n} achats, {jours(ts)} j, net moyen {m:+.1%} [{b:+.1%} ; {h:+.1%}], sans les 3 meilleurs {sum(v[:-3]) / (n - 3) if n > 3 else float('nan'):+.1%}, mise reprise {sum(t['mise_reprise'] for t in ts) / n:.0%}")
+            n, m, b, h, j = stat([(t['t'], t['net']) for t in ts]); v = sorted(t['net'] for t in ts)
+            L.append(f"{r} {so} : {n} achats, {j} j, net moyen {m:+.1%} [{b:+.1%} ; {h:+.1%}], sans les 3 meilleurs {sum(v[:-3]) / (n - 3) if n > 3 else math.nan:+.1%}, mise reprise {sum(t['mise_reprise'] for t in ts) / n:.0%}")
     P = {}
     for t in T:
-        if t['regle'] != 'H': P.setdefault(t['id'], {})[t['sortie']] = t
+        if t['regle'] != 'H': P.setdefault((t['mint'], int(t['t'])), {})[t['sortie']] = t
     P = [p for p in P.values() if len(p) == 2]
     if P:
-        n, m, b, h = stat([p['R15']['net'] - p['R20']['net'] for p in P]); j = jours([p['R15'] for p in P])
-        v = 'pas encore décidable' if n < 100 or j < 5 else 'R15' if b > 0 else 'R20' if h < 0 else 'R15 par défaut (pas de différence prouvée)'
+        n, m, b, h, j = stat([(p['R15']['t'], p['R15']['net'] - p['R20']['net']) for p in P])
+        v = 'pas encore décidable' if n < 100 or j < 14 else 'R15' if b > 0 else 'R20' if h < 0 else 'R15 par défaut (pas de différence prouvée)'
         L.append(f'R15 moins R20 : {m:+.1%} [{b:+.1%} ; {h:+.1%}] sur {n} achats, {j} j : {v}')
     return '\n'.join(L) or 'Aucun achat fermé.'
-if __name__ == '__main__': print(bilan(json.load(open(sys.argv[1]))))
+if __name__ == '__main__':
+    with open(sys.argv[1]) as f: print(bilan(json.load(f)))

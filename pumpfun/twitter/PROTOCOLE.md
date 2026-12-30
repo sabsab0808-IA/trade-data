@@ -1,12 +1,12 @@
-# Éclaireur Twitter : protocole écrit avant tout résultat (30/12/2026)
+# Éclaireur Twitter : protocole version 2, écrite avant tout résultat (30/12/2026)
 Argent fictif. Aucun portefeuille, aucune clé de portefeuille, aucun ordre.
 
 ## Ce que le robot voit de Twitter
 - Gratuit, actif : le lien X (tweet ou compte) attaché à chaque jeton et publié par DexScreener. L'heure exacte d'un tweet se lit dans son numéro. Limite : on voit quel tweet a fait naître un jeton, ni ses vues, ni ses likes, ni le reste de Twitter.
 - Officiel et payant, éteint : nombre de tweets citant l'adresse du jeton (API X, counts/recent). Ne s'allume que si X_BEARER_TOKEN existe, 100 appels par jour au plus.
 
-## Filtre commun (anti-rug)
-Pool PumpSwap coté en SOL, adresse finissant par « pump », côté SOL >= 80 SOL, capitalisation / SOL du pool <= 30, pool d'au moins 3 min. Réduit le risque, ne le supprime pas.
+## Filtre commun
+Pool PumpSwap coté en SOL, adresse finissant par « pump », côté SOL >= 80 SOL, capitalisation / SOL du pool <= 30, pool d'au moins 3 min. GeckoTerminal doit confirmer que c'est le pool officiel de migration et que la création et le gel de jetons sont impossibles ; sinon le signal est noté comme refus, sans achat. Réduit le risque, ne le supprime pas.
 ## Le marché confirme
 Sur 5 min : volume >= 30 SOL, au moins 100 trades, achats >= 1,3 x ventes, hausse entre 0 et +60 %.
 ## Quatre règles, jugées séparément
@@ -19,9 +19,17 @@ Sur 5 min : volume >= 30 SOL, au moins 100 trades, achats >= 1,3 x ventes, hauss
 - Le reste : vendu à 30 % sous son plus haut depuis l'achat.
 - Avant récupération : stop à -25 % sur le prix. Tout est vendu au bout de 30 min. Pool sous 5 SOL : ce que le pool rend encore.
 ## Coûts et retard
-Frais 1,25 % par côté sous 420 SOL de capitalisation, 1,20 % au-delà ; service 0,5 % ; glissement 1 % ; réseau 0,0005 SOL ; impact du pool. 3 s entre décision et prix d'exécution, à l'achat comme à la vente. Sorties regardées toutes les 5 s.
+Frais 1,25 % par côté sous 420 SOL de capitalisation, 1,20 % au-delà ; service 0,5 % ; glissement 1 % ; réseau 0,0005 SOL ; impact du pool. À l'achat comme à la vente, le prix d'exécution doit avoir été relevé au moins 3 s après la décision : DexScreener garde ses réponses jusqu'à 30 s, donc le retard réel est de 3 à 45 s et il est noté. Sorties regardées toutes les 10 s.
 Mise 4 €, 3 positions au plus, plus d'achat sous 28 €. Deux comptes fictifs séparés de 40 €, R15 et R20 (règles T, M, X). Tous les signaux sont notés, même hors compte. Pause de 2 h par jeton et par règle.
 ## Décision, fixée d'avance
-- R15 ou R20 : différence moyenne par achat après 100 achats T+M+X fermés sur au moins 5 jours. Si l'intervalle à 95 % de la différence ne contient pas 0, le meilleur gagne. Sinon R15, qui récupère la mise plus souvent.
-- Une règle est retenue seulement avec 100 achats fermés, 5 jours, gain net moyen positif au bas de l'intervalle à 95 %, positif sans ses 3 meilleurs, et meilleure que H.
+Marge d'erreur calculée par journée (les achats d'un même jour se ressemblent), z = 2,64 parce que trois règles et deux sorties font six essais. Un jeton acheté par T et M au même moment compte une fois dans la comparaison des sorties.
+- R15 ou R20 : différence moyenne par achat après 100 achats T+M+X fermés sur au moins 14 jours. Si l'intervalle ne contient pas 0, le meilleur gagne. Sinon R15, qui récupère la mise plus souvent.
+- Une règle est retenue seulement avec 100 achats fermés, 14 jours, gain net moyen positif au bas de l'intervalle, positif sans ses 3 meilleurs, et meilleure que H.
+- Un pool vidé ou un jeton disparu compte comme il finit, donc souvent -100 %.
 - Changer un seuil = nouvelle version, compteur remis à zéro.
+## Risque connu
+Ces jetons sont jeunes. Mesure du Quant sur le 15/10 : 16 des 81 jetons de moins de 7 jours et bien capitalisés ont perdu au moins 50 % en 12 h, presque toujours en moins de 15 s. Un stop ne protège pas de cela ; reprendre sa mise tôt, en partie.
+Le plafond de 30 entre capitalisation et SOL du pool limite la taille (environ 15 000 SOL de capitalisation), ce n'est pas un anti-rug.
+## Historique
+- v1, 18h10 : premier essai de 11 min, 3 signaux témoins, aucun achat fermé. Non compté.
+- v2, 18h30, avant tout achat fermé : exécution sur prix frais seulement, contrôle du pool officiel, moins d'appels (DexScreener refusait), marge par journée, z = 2,64, 14 jours. Seuils des règles et des sorties inchangés. Relecture par le Quant.

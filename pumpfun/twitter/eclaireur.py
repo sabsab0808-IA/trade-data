@@ -2,7 +2,7 @@
 python3 eclaireur.py --minutes 15 --etat etat_twitter.json"""
 import argparse, json, os, re, time, urllib.parse, urllib.request
 SOL = 'So11111111111111111111111111111111111111112'
-CFG = dict(version=1, depart=40.0, mise=4.0, max_pos=3, plancher=28.0, retard=3, pas_scan=15, pas_sortie=5, pause=7200,
+CFG = dict(version=2, depart=40.0, mise=4.0, max_pos=3, plancher=28.0, retard=3, pas_scan=30, pas_sortie=10, attente_max=45, pause=7200,
            service=.005, glissement=.01, reseau_sol=.0005, stop=-.25, suiveur=.30, duree=1800, x_par_jour=100)
 SORTIES = {'R15': 1.5, 'R20': 2.0}
 
@@ -59,7 +59,9 @@ class Direct:
     def sleep(s, x): time.sleep(max(0, x))
     def get(s, u, h=None):
         r = urllib.request.Request(u, headers={'User-Agent': 'paper-trading-client', 'Accept': 'application/json', **(h or {})})
-        with urllib.request.urlopen(r, timeout=10) as f: return json.load(f)
+        with urllib.request.urlopen(r, timeout=10) as f:
+            s.age = float(f.headers.get('Age') or 0)      # les réponses gratuites peuvent avoir déjà jusqu'à 30 à 60 s
+            return json.load(f)
     def essaie(s, nom, f):
         try: return f()
         except Exception as x:
@@ -70,13 +72,13 @@ class Direct:
     def decouvre(s):
         """{mint: lien X ou None}"""
         out = {}
-        for u in s.FLUX:
+        for u in s.FLUX if s.n % 2 == 0 else []:      # listes renouvelées une fois par minute
             for p in s.essaie('dexscreener', lambda: s.get('https://api.dexscreener.com/' + u)) or []:
                 if p.get('chainId') == 'solana':
                     l = next((l['url'] for l in p.get('links') or [] if l.get('type') == 'twitter'), None)
                     out[p['tokenAddress']] = l or out.get(p['tokenAddress'])
-        if s.n % 4 == 0:      # une page par minute, limite gratuite
-            u = s.PAGES[s.n // 4 % len(s.PAGES)]
+        if s.n % 2 == 0:      # une page par minute, limite gratuite
+            u = s.PAGES[s.n // 2 % len(s.PAGES)]
             r = s.essaie('geckoterminal', lambda: s.get('https://api.geckoterminal.com/api/v2/networks/solana/' + u))
             for p in (r or {}).get('data', []): out.setdefault(p['relationships']['base_token']['data']['id'].removeprefix('solana_'), None)
         s.n += 1; out.pop(SOL, None)
@@ -87,6 +89,7 @@ class Direct:
         for i in range(0, len(mints), 30):
             r = s.essaie('prix', lambda: s.get('https://api.dexscreener.com/tokens/v1/solana/' + ','.join(mints[i:i + 30])))
             if r is None: return None
+            lu = s.now() - s.age
             for p in r:
                 a = p['baseToken']['address']
                 for l in (p.get('info') or {}).get('socials') or []:
@@ -95,10 +98,16 @@ class Direct:
                 if p.get('dexId') != 'pumpswap' or p['quoteToken']['address'] != SOL or min(liq, n, d) <= 0: continue
                 if a in q and q[a]['liq'] >= liq: continue
                 su = d / n; m5 = p.get('txns', {}).get('m5', {})
-                q[a] = dict(nom=p['baseToken'].get('symbol', '?')[:20], px=n, liq=liq, solusd=su, mc=float(p.get('marketCap') or p.get('fdv') or 0) / su,
+                q[a] = dict(nom=p['baseToken'].get('symbol', '?')[:20], pool=p['pairAddress'], lu=lu, px=n, liq=liq, solusd=su, mc=float(p.get('marketCap') or p.get('fdv') or 0) / su,
                             v5=(p.get('volume', {}).get('m5') or 0) / su, b5=m5.get('buys', 0), s5=m5.get('sells', 0), c5=(p.get('priceChange', {}).get('m5') or 0) / 100,
                             age=s.now() - p['pairCreatedAt'] / 1000 if p.get('pairCreatedAt') else 0)   # âge inconnu : refusé
         return q, liens
+    def fiche(s, mint):
+        """Pool officiel de migration si création et gel sont impossibles, '' si refusé, None si inconnu pour l'instant."""
+        r = s.essaie('fiche', lambda: s.get(f'https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}/info'))
+        if r is None: return None
+        a = r['data']['attributes']; pool = (a.get('launchpad_details') or {}).get('migrated_destination_pool_address')
+        return pool if pool and a.get('mint_authority') == 'no' and a.get('freeze_authority') == 'no' else ''
     def mentions(s, mint):
         """API X officielle : tweets citant l'adresse (10 dernières min, 10 min d'avant)."""
         k = os.environ.get('X_BEARER_TOKEN')
@@ -115,7 +124,7 @@ class Robot:
         if os.path.exists(etat):
             with open(etat) as f: s.e = json.load(f)
             if s.e['config'].get('version') != CFG['version']: raise SystemExit("État d'une autre version des règles : utiliser un nouveau fichier.")
-        else: s.e = dict(fictif=True, config=CFG, debut=src.now(), comptes={r: CFG['depart'] for r in SORTIES}, pos=[], trades=[], signaux=[], vus={}, groupes={}, pause={}, x={}, x_jour=['', 0], scans=0, courbe=[])
+        else: s.e = dict(fictif=True, config=CFG, debut=src.now(), comptes={r: CFG['depart'] for r in SORTIES}, pos=[], trades=[], signaux=[], vus={}, groupes={}, pause={}, fiches={}, refus={}, x={}, x_jour=['', 0], scans=0, courbe=[])
     def sauve(s):
         now = s.src.now(); e = s.e; e['maj'] = now; e['erreurs'] = getattr(s.src, 'erreurs', {})
         e['pause'] = {k: v for k, v in e['pause'].items() if v > now}
@@ -142,6 +151,21 @@ class Robot:
             if e['x_jour'][1] >= CFG['x_par_jour']: return None
             e['x_jour'][1] += 1; e['x'][mint] = [now, s.src.mentions(mint)]
         return e['x'][mint][1]
+    def officiel(s, mint, pool):
+        f = s.e['fiches']
+        if not f.get(mint):
+            v = s.src.fiche(mint)
+            if v is None: return False      # refus temporaire, redemandé au prochain passage
+            f[mint] = v or 'refusé'
+        return f[mint] == pool
+    def execute(s, mints):
+        """Prix constatés au moins 3 s APRÈS la décision, jamais une réponse gardée en mémoire d'avant."""
+        t0 = s.src.now(); s.src.sleep(CFG['retard']); bons = {}
+        while True:
+            reste = [m for m in mints if m not in bons]; r = s.src.prix(reste)
+            if r: bons.update({m: q for m, q in r[0].items() if q['lu'] >= t0 + CFG['retard'] - .5})
+            if len(bons) == len(mints) or s.src.now() - t0 > CFG['attente_max']: return bons
+            s.src.sleep(5)
     def scan(s):
         e = s.e; now = s.src.now(); e['scans'] += 1
         d = s.src.decouvre()
@@ -154,17 +178,19 @@ class Robot:
         for m, c in q.items():
             if not (sain(m, c) and confirme(c)): continue
             x = lien_x(e['vus'][m]['u']); g = len(e['groupes'].get(x[0], {})) if x else 0
-            for k in signaux(m, c, x, g, s.mentions(m, now), now):
-                if e['pause'].get(m + k, 0) <= now: cand.append((m, k, x, g, c['px'], now))
+            ks = [k for k in signaux(m, c, x, g, s.mentions(m, now), now) if e['pause'].get(m + k, 0) <= now]
+            if ks and not s.officiel(m, c['pool']):
+                e['refus'].setdefault(m, dict(t=now, nom=c['nom'], regles=ks, fiche=e['fiches'].get(m, 'inconnue')))
+            elif ks:
+                for k in ks: cand.append((m, k, x, g, c['px'], now))
         if not cand: return
-        s.src.sleep(CFG['retard']); r = s.src.prix(list({c[0] for c in cand}))
-        if not r: return
+        r = s.execute(sorted({c[0] for c in cand}))
         for m, k, x, g, vu, t0 in cand:
-            c = r[0].get(m)
+            c = r.get(m)
             if not c or not sain(m, c): continue
             now = s.src.now(); e['pause'][m + k] = now + CFG['pause']
             sig = dict(id=f'{m[:8]}-{k}-{int(now)}', mint=m, nom=c['nom'], regle=k, t=now, vu=vu, px=c['px'], lien=e['vus'][m]['u'], meute=g,
-                       depuis_tweet=round(now - x[1]) if x and x[1] else None, depuis_pool=round(c['age']), depuis_decision=round(now - t0, 1), liq=c['liq'], mc=c['mc'], c5=c['c5'])
+                       depuis_tweet=round(now - x[1]) if x and x[1] else None, depuis_pool=round(c['age']), depuis_decision=round(c['lu'] - t0, 1), liq=c['liq'], mc=c['mc'], c5=c['c5'])
             e['signaux'].append(sig); n = achat(c, CFG['mise'] / s.euro(c))
             for so in SORTIES:
                 miens = [p for p in e['pos'] if p['compte'] and p['sortie'] == so]
@@ -198,12 +224,11 @@ class Robot:
             o = s.ordre(p, q, now)
             if o: faire.append((p, o))
         if not faire: return
-        s.src.sleep(CFG['retard']); r = s.src.prix(list({p['mint'] for p, _ in faire}))
-        if not r: return
+        r = s.execute(sorted({p['mint'] for p, _ in faire}))
         now = s.src.now()
         for p, o in faire:
-            q = r[0].get(p['mint'])
-            if not q: continue
+            q = r.get(p['mint'])
+            if not q: continue      # nouvel essai au prochain passage
             if o == 'mise':
                 f = part_pour(q, p['k'], CFG['mise'] / s.euro(q)); v = vente(q, p['k'] * f) * s.euro(q)
                 if f < 1:
