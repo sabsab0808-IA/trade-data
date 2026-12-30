@@ -204,9 +204,10 @@ export class RobotFictif {
     return new Response(JSON.stringify(r), {headers: h});
   }
 }
-// Un robot par région : les sources gratuites limitent les appels par adresse, partagée entre clients de Cloudflare.
-const REGIONS = ['weur', 'eeur', 'enam', 'oc'];
-const PERIMES = ['principal', ...['weur', 'eeur', 'enam', 'wnam', 'apac', 'sam', 'oc', 'afr', 'me'].map(x => 'essai-' + x)];
+// Les sources gratuites limitent les appels par adresse, partagée entre clients de Cloudflare.
+// Essai du 30/12/2026, 250 s, refus DexScreener : oc 0 %, eeur 15 %, enam 54 %, weur 68 %. Région choisie sur ces refus, pas sur les gains.
+const REGIONS = ['oc'];
+const PERIMES = [];                    // noms d'objets à effacer au prochain passage du veilleur
 const robot = (env, r) => env.ROBOT.get(env.ROBOT.idFromName('compte-' + r), {locationHint: r});
 export default {
   async fetch(req, env) {
