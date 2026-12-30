@@ -97,7 +97,7 @@ export class Robot {
       e.prochain = t + CFG.pas_scan;
       if (e.eurusd) await this.scan();
       e.courbe.push([Math.round(this.src.now()), arr(this.valeur(), 3)]);
-    }
+    } else await this.src.rattrape?.();
     await this.sorties();
     e.maj = this.src.now();
     for (const [k, v] of Object.entries(e.pause)) if (v <= e.maj) delete e.pause[k];
@@ -106,9 +106,11 @@ export class Robot {
 
 const PAGES = ['new_pools?page=1', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=1', 'trending_pools?page=1', 'dexes/pumpswap/pools?sort=h24_tx_count_desc&page=1', 'new_pools?page=2', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=2', 'trending_pools?page=2', 'dexes/pumpswap/pools?sort=h24_tx_count_desc&page=2', 'dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=3'];
 const LISTES = ['token-profiles/latest/v1', 'token-boosts/latest/v1', 'token-boosts/top/v1', 'latest/dex/search?q=pumpswap', 'latest/dex/search?q=pump%20SOL', 'latest/dex/search?q=pumpfun'];
-async function lire(u) {
+async function lire(u, e) {
+  const h = new URL(u).hostname.split('.').at(-2), c = (e.reseau ??= {})[h] ??= [0, 0];      // [appels, refus]
+  c[0]++;
   const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json'}, signal: AbortSignal.timeout(12000)});
-  if (!r.ok) { await r.body?.cancel(); throw new Error('HTTP ' + r.status + ' ' + new URL(u).hostname); }
+  if (!r.ok) { c[1]++; await r.body?.cancel(); throw new Error('HTTP ' + r.status + ' ' + new URL(u).hostname); }
   return r.json();
 }
 class Direct {
@@ -117,19 +119,25 @@ class Direct {
   sleep(s) { return new Promise(f => setTimeout(f, Math.max(0, s) * 1000)); }
   note(ou, x) { this.e.journal.push([Math.round(this.now()), ou, String(x?.message ?? x).slice(0, 120)]); this.e.journal = this.e.journal.slice(-40); }
   async eur() {
-    try { return (await lire('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1d')).chart.result[0].meta.regularMarketPrice; }
-    catch (x) { this.note('eur yahoo', x); return (await lire('https://open.er-api.com/v6/latest/EUR')).rates.USD; }
+    try { return (await lire('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1d', this.e)).chart.result[0].meta.regularMarketPrice; }
+    catch (x) { this.note('eur yahoo', x); return (await lire('https://open.er-api.com/v6/latest/EUR', this.e)).rates.USD; }
   }
-  async decouvre() {
+  /** Une page GeckoTerminal par minute. Refusée (limite gratuite), elle est redemandée au passage suivant, 10 s plus tard. */
+  async gecko() {
     const e = this.e, u = PAGES[e.tour % PAGES.length];
     try {
-      for (const p of (await lire('https://api.geckoterminal.com/api/v2/networks/solana/' + u)).data) e.vus[p.relationships.base_token.data.id.replace(/^solana_/, '')] = Math.round(this.now());
-      e.tour++; e.gecko_ok = (e.gecko_ok ?? 0) + 1;
-    } catch (x) { e.gecko_ko = (e.gecko_ko ?? 0) + 1; this.note('decouverte', x); }
+      for (const p of (await lire('https://api.geckoterminal.com/api/v2/networks/solana/' + u, e)).data) e.vus[p.relationships.base_token.data.id.replace(/^solana_/, '')] = Math.round(this.now());
+      e.tour++; e.a_refaire = false;
+    } catch (x) { e.a_refaire = true; this.note('decouverte', x); }
+  }
+  async rattrape() { if (this.e.a_refaire) await this.gecko(); }
+  async decouvre() {
+    const e = this.e;
+    await this.gecko();
     e.n++;
     for (const l of e.n % 2 ? LISTES.slice(0, 2) : [LISTES[2], LISTES[3 + Math.floor(e.n / 2) % 3]])
       try {
-        const r = await lire('https://api.dexscreener.com/' + l);
+        const r = await lire('https://api.dexscreener.com/' + l, e);
         for (const p of Array.isArray(r) ? r : r.pairs ?? []) if (p.chainId === 'solana') e.vus[p.tokenAddress || p.baseToken.address] = Math.round(this.now());
       } catch (x) { this.note('decouverte', x); }
     for (const [m, t] of Object.entries(e.vus)) if (this.now() - t >= 2400 || m === SOL) delete e.vus[m];
@@ -138,7 +146,7 @@ class Direct {
   async prix(mints) {
     const out = {};
     for (let i = 0; i < mints.length; i += 30)
-      for (const p of await lire('https://api.dexscreener.com/tokens/v1/solana/' + mints.slice(i, i + 30).join(','))) {
+      for (const p of await lire('https://api.dexscreener.com/tokens/v1/solana/' + mints.slice(i, i + 30).join(','), this.e)) {
         if (p.dexId !== 'pumpswap' || p.quoteToken.address !== SOL || !p.liquidity) continue;
         const a = p.baseToken.address, l = +(p.liquidity.quote || 0), n = +p.priceNative;
         if ((a in out && out[a].liq >= l) || !(n > 0) || !(l > 0)) continue;
@@ -173,16 +181,19 @@ export class RobotFictif {
     this.e.trades.length = 0; this.e.courbe.length = 0;
   }
   fini() { return Date.now() / 1000 - this.e.debut > DUREE; }
+  async efface() { this.mort = true; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return new Response('efface'); }
   async reveil() { if (!this.fini() && await this.ctx.storage.getAlarm() === null && !this.occupe) await this.ctx.storage.setAlarm(Date.now() + 100); }
   async alarm() {
-    if (this.fini()) return;
+    if (this.mort || this.fini()) return;
     const t = Date.now(); this.occupe = true;
     try { await this.robot.pas(); } catch (x) { this.e.erreurs++; this.robot.src.note('passage', x); }
     try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, t + CFG.pas_sortie * 1000)); }
   }
   async fetch(req) {
+    const u = new URL(req.url);
+    if (u.pathname === '/efface') return this.efface();   // jamais accessible de l'extérieur, voir plus bas
     await this.reveil();
-    const u = new URL(req.url), h = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8'};
+    const h = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8'};
     if (u.pathname === '/sante') {
       const {vus, pause, pos, trades, courbe, config, ...r} = this.e;
       return Response.json({...r, suivis: Object.keys(vus ?? {}).length, positions: pos.length, trades: this.sql.exec('SELECT count(*) n FROM trades').one().n, fini: this.fini()}, {headers: h});
@@ -193,13 +204,19 @@ export class RobotFictif {
     return new Response(JSON.stringify(r), {headers: h});
   }
 }
-const robot = env => env.ROBOT.get(env.ROBOT.idFromName('principal'));
+// Un robot par région : les sources gratuites limitent les appels par adresse, partagée entre clients de Cloudflare.
+const REGIONS = ['weur', 'eeur', 'enam', 'oc'];
+const PERIMES = ['principal', ...['weur', 'eeur', 'enam', 'wnam', 'apac', 'sam', 'oc', 'afr', 'me'].map(x => 'essai-' + x)];
+const robot = (env, r) => env.ROBOT.get(env.ROBOT.idFromName('compte-' + r), {locationHint: r});
 export default {
   async fetch(req, env) {
-    const p = new URL(req.url).pathname;
-    if (req.method !== 'GET' || !['/etat.json', '/sante'].includes(p)) return new Response('Introuvable', {status: 404});
-    return robot(env).fetch(req);
+    const u = new URL(req.url), r = u.searchParams.get('region') ?? REGIONS[0];
+    if (req.method !== 'GET' || !['/etat.json', '/sante'].includes(u.pathname) || !REGIONS.includes(r)) return new Response('Introuvable', {status: 404});
+    return robot(env, r).fetch(req);
   },
-  // veilleur : relance le robot s'il s'est arrêté
-  async scheduled(_, env) { await (await robot(env).fetch('https://robot/sante')).body?.cancel(); },
+  // veilleur : relance le robot s'il s'est arrêté, efface les essais périmés
+  async scheduled(_, env) {
+    for (const r of REGIONS) await (await robot(env, r).fetch('https://robot/sante')).text();
+    for (const n of PERIMES) await (await env.ROBOT.get(env.ROBOT.idFromName(n)).fetch('https://robot/efface')).text();
+  },
 };
