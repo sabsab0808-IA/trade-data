@@ -1,14 +1,14 @@
 // Robot FICTIF Pump.fun sur Cloudflare. Traduction fidèle de pumpfun/robot.py (mêmes règles, frais et retards).
 // Lit des prix publics. Ni portefeuille, ni clé, ni fonction d'envoi d'ordre.
 // Adresses publiques, en lecture seule : /etat.json (même format que robot.py) et /sante.
-export const SOL = 'So11111111111111111111111111111111111111112';
-export const CFG = {depart: 40, mise: 8, max_pos: 3, plancher: 28, compte: 'D-S1', service: .005, glissement: .01, reseau_sol: .0005, retard: 3, pas_sortie: 10, pas_scan: 60, pause: 3600};
-export const SORTIES = {S1: [.20, -.10, 900], S2: [.50, -.20, 3600]};
+const SOL = 'So11111111111111111111111111111111111111112';
+const CFG = {depart: 40, mise: 8, max_pos: 3, plancher: 28, compte: 'D-S1', service: .005, glissement: .01, reseau_sol: .0005, retard: 3, pas_sortie: 10, pas_scan: 60, pause: 3600};
+const SORTIES = {S1: [.20, -.10, 900], S2: [.50, -.20, 3600]};
 const DUREE = 7 * 86400;               // le robot s'arrête seul après 7 jours
 const frais = mc => mc < 420 ? .0125 : .012;
 const arr = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
 
-export function signaux(q, tirage) {
+function signaux(q, tirage) {
   if (q.liq < 50 || q.v5 < 20 || q.b5 + q.s5 < 30) return [];
   const r = [];
   if (.1 <= q.c5 && q.c5 <= .6 && q.b5 >= 1.3 * Math.max(q.s5, 1) && q.v5 >= 1.5 * q.v60 / 12) r.push('A');
@@ -19,11 +19,11 @@ export function signaux(q, tirage) {
   return r;
 }
 // exécution : frais du pool, frais du service, réseau, impact sur le pool, glissement
-export function achat(q, sol) {
+function achat(q, sol) {
   const net = (sol - CFG.reseau_sol) / (1 + frais(q.mc) + CFG.service);
   return net / (q.px * (1 + net / q.liq) * (1 + CFG.glissement));
 }
-export function vente(q, k) {
+function vente(q, k) {
   let b = k * q.px; b = b / (1 + b / q.liq) * (1 - CFG.glissement);
   return Math.max(0, b * (1 - frais(q.mc) - CFG.service) - CFG.reseau_sol);
 }
