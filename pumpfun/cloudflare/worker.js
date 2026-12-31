@@ -211,12 +211,13 @@ class Direct {
   }
 }
 
+import {prepare, historique, coupure} from './historique.js';
 export class RobotFictif {
   constructor(ctx) {
     this.ctx = ctx; const s = this.sql = ctx.storage.sql;
     s.exec('CREATE TABLE IF NOT EXISTS etat(id INTEGER PRIMARY KEY, j TEXT)');
     s.exec('CREATE TABLE IF NOT EXISTS trades(id INTEGER PRIMARY KEY, j TEXT)');
-    s.exec('CREATE TABLE IF NOT EXISTS courbe(t INTEGER PRIMARY KEY, v REAL)');
+    s.exec('CREATE TABLE IF NOT EXISTS courbe(t INTEGER PRIMARY KEY, v REAL)'); prepare(s);
     const l = [...s.exec('SELECT j FROM etat WHERE id=1')];
     this.e = l.length ? JSON.parse(l[0].j) : neuf(Date.now() / 1000);
     this.e.trades = []; this.e.courbe = [];              // seulement les nouveaux, écrits à chaque passage
@@ -237,6 +238,7 @@ export class RobotFictif {
   async alarm() {
     if (this.mort || this.fini()) return;
     this.occupe = true;
+    if (coupure(this.e, Date.now() / 1000)) delete this.e.attente;    // un ordre décidé avant la coupure n'est pas servi des heures après
     try { await this.robot.pas(); } catch (x) { this.e.erreurs++; this.robot.src.note('passage', x); }
     try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Date.now() + this.robot.delai() * 1000); }
   }
@@ -244,14 +246,15 @@ export class RobotFictif {
     const u = new URL(req.url);
     if (u.pathname === '/efface') return this.efface();   // jamais accessible de l'extérieur, voir plus bas
     await this.reveil();
+    if (u.pathname === '/veille') return new Response('ok');      // veilleur : ne lit pas l'historique
     const h = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8'};
     if (u.pathname === '/sante') {
       const {vus, pause, pos, trades, courbe, config, attente, ...r} = this.e;
-      return Response.json({...r, suivis: Object.keys(vus ?? {}).length, positions: pos.length, trades: this.sql.exec('SELECT count(*) n FROM trades').one().n, fini: this.fini()}, {headers: h});
+      return Response.json({...r, suivis: Object.keys(vus ?? {}).length, positions: pos.length, trades: this.sql.exec('SELECT max(id) n FROM trades').one().n ?? 0, fini: this.fini()}, {headers: h});
     }
     const {vus, pause, journal, attente, ...r} = this.e;
-    r.trades = [...this.sql.exec('SELECT j FROM trades ORDER BY id')].map(x => JSON.parse(x.j)).concat(this.e.trades);
-    r.courbe = [...this.sql.exec('SELECT t,v FROM (SELECT t,v FROM courbe ORDER BY t DESC LIMIT 3000) ORDER BY t')].map(x => [x.t, x.v]).concat(this.e.courbe);
+    r.trades = historique(this.sql, 'trades', 'id', 'id,j', x => JSON.parse(x.j)).concat(this.e.trades);
+    r.courbe = historique(this.sql, 'courbe', 't', 't,v', x => [x.t, x.v]).slice(-3000).concat(this.e.courbe);
     return new Response(JSON.stringify(r), {headers: h});
   }
 }
@@ -268,7 +271,7 @@ export default {
   },
   // veilleur : relance le robot s'il s'est arrêté, efface les essais périmés
   async scheduled(_, env) {
-    for (const r of REGIONS) await (await robot(env, r).fetch('https://robot/sante')).text();
+    for (const r of REGIONS) await (await robot(env, r).fetch('https://robot/veille')).text();
     for (const n of PERIMES) await (await env.ROBOT.get(env.ROBOT.idFromName(n)).fetch('https://robot/efface')).text();
   },
 };
