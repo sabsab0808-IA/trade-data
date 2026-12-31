@@ -9,3 +9,18 @@ Demande de Saber : copier un wallet à la seconde près, s'il a fait ses preuves
 4. Période C, 05/10 au 08/10/2026 : ouverte une seule fois, pour les wallets retenus en 2 seulement.
 Un wallet retenu doit encore être actif en décembre ; sinon on passe au suivant dans l'ordre du classement A.
 Un essai de plus chez le Suiveur (5). Le vrai jugement est le direct : au moins 100 copies et 14 jours, moyenne positive au bas de la marge, positive sans les 3 meilleures.
+
+## Résultat du choix (31/12/2026)
+23 124 wallets éligibles, 150 positifs en période A, **aucun ne passe l'épreuve de la période B**. La période C reste fermée.
+Les 30 premiers ensemble en B : 240 copies, +0,0 % net (erreur type 4,4), -5,1 % sans les 3 meilleures, +5,8 % avant frais. Tous les éligibles : -21,6 %.
+Vitesse, sur ces 30 : +0,7 % à 1 s, 0,0 % à 2 s, -0,3 % à 5 s, +0,3 % à 20 s. Pour ces wallets, qui gardent plusieurs minutes, la vitesse ne change presque rien.
+
+## Copieur en direct (S6), figé avant tout trade
+Saber veut un copieur : il tourne en fictif avec les wallets les plus proches de la preuve, pas avec un wallet prouvé.
+- Liste, dans cet ordre : d'abord les 4 wallets du classement A avec une moyenne positive et au moins 10 copies en B, du plus grand nombre de copies au plus petit (AYFy…, 7pk7…, 25eS…, GRpP…), puis les autres encore actifs en B dans l'ordre du classement A.
+- Titulaires : les 4 premiers de la liste ayant échangé depuis moins de 48 h (rien vu depuis le démarrage = signatures antérieures lues sur la chaîne). Réexaminé toutes les heures. Un compte fictif de 40 € par wallet.
+- Achat dès que le wallet achète pour au moins 0,05 SOL dans le pool officiel d'un jeton « pump » (capitalisation >= 1 000 SOL) sans copie ouverte. Vente de tout dès qu'il a vendu 50 % des jetons achetés depuis l'ouverture, ou après 24 h.
+- 8 € par copie, 3 places par compte, plus d'achat sous 28 €. Les copies hors compte sont suivies aussi et comptent dans le jugement.
+- Prix : réserves du pool lues sur la chaîne après avoir vu l'ordre. Frais, glissement et coûts réseau comme PROTOCOLE.md. Le retard est noté en slots (0,4 s environ) et en secondes.
+- Un ordre vu plus de 20 s après son bloc n'est pas acheté (noté « trop tard »). Une vente est toujours faite.
+- Jugement : toutes les copies ensemble, après 100 copies fermées et 14 jours : moyenne positive au bas de la marge (loi de Student par journée), positive sans les 3 meilleures. Un essai de plus (6 chez le Suiveur).
