@@ -24,3 +24,14 @@ Une tentative simulée démarre à une heure tirée au hasard et prend le premie
 2. Vérification, 14/09 au 04/10, une seule fois, pour ce seul réglage : chances de réussite, de tout perdre, gain moyen par trade, nombre de trades, et par semaine.
 Le réglage choisi part en direct quel que soit le résultat, car c'est la demande de Saber, mais avec les chances mesurées annoncées. Ces données ont déjà servi à d'autres rejeux (B1 du rôle TJR y faisait mieux que le hasard, tout en perdant) : l'estimation peut donc être un peu flattée.
 Jugement en direct : au moins 30 tentatives finies. Changer un chiffre = nouvelle version, compteurs à zéro.
+
+## Découverte, premier passage (31/12/2026) : très mauvais
+Les 24 réglages réussissent 0 à 4 fois sur 100 et perdent 17 à 50 % par trade : la plupart des jetons jeunes en hausse s'effondrent. Meilleurs : E1 ou E2 + S4, mise 100 % (4,0 %).
+
+## Découverte, second passage, écrit avant de le lancer ; la vérification reste fermée
+But : chercher des jetons encore assez agités pour x6, mais qui se vident moins. Même fenêtre, mise 100 % (toujours la meilleure au premier passage), 90 combinaisons :
+- âge du pool : 15 min à 24 h ; 1 à 7 jours ; plus de 7 jours (pour un pool déjà là au début des données, âge compté depuis ce début, donc minimum) ;
+- SOL dans le pool : au moins 120, 200 ou 400, sans limite capitalisation / pool (le pool officiel est vérifié par calcul) ;
+- mouvement sur 5 min : hausse de 5 à 60 %, ou calme entre -5 et +5 %, avec au moins 50 SOL échangés ;
+- sorties S1 à S4, plus S5 : x6,5 sans stop, 24 h.
+On garde la combinaison avec le plus de réussites parmi celles d'au moins 200 signaux sur au moins 50 jetons. Avec autant de combinaisons, la meilleure est flattée par la chance : seul le chiffre de la vérification sera annoncé.
