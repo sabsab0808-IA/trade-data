@@ -40,3 +40,6 @@ Par côté : barème du pool, service 0,5 %, glissement 1 %, réseau 0,0005 SOL,
 Rejetée à partir de 50 trades sur au moins 7 jours, si la moyenne plus 2,8 erreurs types (calculées par journée) est négative : elle quitte alors le compte toute seule. En simulation, une règle de moyenne nulle est ainsi rejetée à tort environ 5 % du temps.
 Retenue si, à partir de 100 trades sur au moins 14 jours : bas de la marge positif (marge calculée par journée), moyenne positive sans les 3 meilleurs trades et dans les deux moitiés, et supérieure au témoin. Avec trois règles testées ensemble, la marge du succès est à 98,3 % et non 95 %.
 Examen du succès une seule fois, dès que les 100 trades et les 14 jours sont atteints. Retenue ne veut pas dire argent réel : cela demande l'accord écrit de Saber.
+
+## Verdict de succès plus strict (31/12/2026, avant tout verdict)
+Avec 14 journées, la loi normale est trop indulgente. Une règle marquée « retenue » par le robot (z = 2,39) ne l'est vraiment que si la moyenne moins 2,75 erreurs types reste positive (loi de Student, 13 degrés de liberté, trois règles). Ce second calcul est fait à la main par le Quant. Le robot installé, ses achats et ses ventes ne changent pas.
