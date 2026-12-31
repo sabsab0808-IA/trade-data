@@ -1,7 +1,7 @@
 """Estimation du protocole Agressif. Usage : simule.py DOSSIER decouverte | verification RÈGLE MISE   (DOSSIER contient t.parquet et pools.parquet, faits par pumpfun/tjr/dl.py et prep.py)"""
 import sys,json,numpy as np,numba as nb
 EUR=60.;DEP=40.;BUT=250.;FIN=5.;RET=2      # RET : tranches de 15 s entre décision et exécution
-SORT=np.array([[2.,.7,480,0],[3.,.6,1440,0],[6.5,.4,5760,0],[0,.7,1440,1]])      # objectif, stop, durée (tranches), suiveur
+SORT=np.array([[2.,.7,480,0],[3.,.6,1440,0],[6.5,.4,5760,0],[0,.7,1440,1],[6.5,0,5760,0]])      # objectif, stop, durée (tranches), suiveur
 @nb.njit(cache=True)
 def frais(mc):
     for s,f in ((98240,.003),(49120,.0055),(19650,.0085),(9820,.0095),(4420,.01),(2460,.011),(1470,.0115),(420,.012)):

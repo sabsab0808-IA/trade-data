@@ -35,3 +35,6 @@ But : chercher des jetons encore assez agités pour x6, mais qui se vident moins
 - mouvement sur 5 min : hausse de 5 à 60 %, ou calme entre -5 et +5 %, avec au moins 50 SOL échangés ;
 - sorties S1 à S4, plus S5 : x6,5 sans stop, 24 h.
 On garde la combinaison avec le plus de réussites parmi celles d'au moins 200 signaux sur au moins 50 jetons. Avec autant de combinaisons, la meilleure est flattée par la chance : seul le chiffre de la vérification sera annoncé.
+
+## Résultat du second passage et choix (écrit avant la vérification)
+Une erreur sur la sortie S5 (valeur lue hors du tableau) a été corrigée et S5 recalculée ; les autres n'étaient pas touchées. Trois combinaisons à égalité, 4,4 % de réussites : jeune + 120 SOL + hausse + S5, jeune + 400 SOL + hausse + S2, jeune + 400 SOL + hausse + S4. L'égalité n'était pas prévue : je prends celle qui perd le moins par trade, **jeune + 400 SOL + hausse + S2, mise 100 %** (x3 ou -40 %, 6 h au plus).

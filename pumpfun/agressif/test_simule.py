@@ -9,6 +9,7 @@ a,t,x=T([u]*20+[.65*u]+[.01*u]*2000);assert x<-.98                              
 a,t,x=T([u]*20+[1.6*u]*10+[1.0*u]*2000,r=3);assert -.1<x<0 and t==32               # suiveur
 a,t,x=T([u]*20+[1.4*u]*3000,sol=200.,r=2);assert a>=250 and t==22                  # objectif du compte
 a,t,x=T([u]*20+[.65*u]*2000,sol=40.,m=.25);assert 35<a<37
+a,t,x=T([u]*20+[.1*u]*6000+[u]*100,r=4);assert t==12+5760+2 and x<-.85,(x,t)      # S5 : pas de stop, 24 h
 # signaux : entrée après 15 min, volume et hausse, un par 2 h, jamais avant l'heure
 C=[u]*100+[u*1.1]*100;s,c=pool(C,1000);v=np.full(200,3.);L=Z.signaux(np.array([0]),np.array([200]),s,c,v,0);assert [x[2] for x in L]==[1] and 1100<=L[0][0]<=1104,L
 assert not Z.signaux(np.array([0]),np.array([200]),s,c,v,2000)
