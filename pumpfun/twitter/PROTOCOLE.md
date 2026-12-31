@@ -36,3 +36,4 @@ Le plafond de 30 entre capitalisation et SOL du pool limite la taille (environ 1
 - v2, 18h45 : même critère de pool officiel, mais calculé au lieu d'être demandé à GeckoTerminal, qui refusait 8 appels sur 11 et faisait manquer des signaux. Aucun seuil changé.
 - 31/12, 3h : moins d'appels à DexScreener, qui refusait par vagues. Un jeton encore sur la courbe est relu toutes les 2 min et un pool sous 20 SOL toutes les 5 min, au lieu de 30 s. Aucun seuil changé ; un pool presque vide qui remonterait peut être vu jusqu'à 5 min plus tard.
 - 31/12, 3h : marge de décision par la loi de Student, plus sévère. Correction du Quant.
+- 31/12, 3h05 : pendant une recherche, un lot de prix refusé ne fait plus perdre les autres. Rien ne change pour les ordres.

@@ -8,6 +8,7 @@ while (Date.now() < fin) { const t = Date.now(); await o.alarm(); durees.push(Da
 const s = await lire(o, '/sante'), t = await lire(o, '/testeurs.json');
 console.log('suivis', s.suivis, 'recherches', s.scans, 'réseau', s.reseau, 'journal', s.journal.slice(-5));
 console.log('durée des passages (ms)', durees.join(' '));
+console.log('relectures en attente', Object.keys(JSON.parse(db.prepare('SELECT j FROM etat WHERE id=1').get().j).relu).length);
 console.log('testeurs', t.signaux.map(x => [x.testeur, x.nom, x.retard, x.compte].join(' ')), 'attente', t.achats.length, t.bilan.map(b => b.testeur + ' ' + b.solde).join(', '));
 o = new EclaireurFictif(ctx, {}); const t2 = await lire(o, '/testeurs.json');      // redémarrage : rien n'est perdu
 if (JSON.stringify([t2.comptes, t2.pos, t2.signaux]) !== JSON.stringify([t.comptes, t.pos, t.signaux]) || (await lire(o, '/etat.json')).scans !== s.scans) throw Error('reprise différente');

@@ -57,8 +57,13 @@ test('caisse juste, un achat par pause', async () => {
   }
   const b = bilan(r.e.trades, n => r.valeur(n)); a.equal(b.length, 12); JSON.stringify(b);
 });
+test('recherche : un lot refusé ne perd pas les autres', async () => {
+  const d = new Direct({}), ms = Array.from({length: 60}, (_, i) => 'm' + i), vrai = globalThis.fetch;
+  globalThis.fetch = async u => String(u).includes('m45') ? new Response('', {status: 429}) : Response.json([]);
+  try { a.deepEqual(await d.prix(ms, true), [{}, {}]); a.ok(d.e.relu.m1 && !d.e.relu.m45); a.equal(await d.prix(ms), null); a.equal(await d.prix(ms.slice(30), true), null); } finally { globalThis.fetch = vrai; }
+});
 test('seuils de Student', () => { for (const [z, v, t] of [[2.81, 13, 3.37], [2.81, 29, 3.04], [1.96, 13, 2.16]]) a.ok(Math.abs(student(z, v) - t) < .01); });
 test('relecture économe', () => {
-  const d = new Direct({}); let t = 1000; d.now = () => t; d.relu = {A: 1100, B: 1300, Z: 2000};
-  a.deepEqual(d.a_relire(['A', 'B', 'C']), ['C']); a.ok(!('Z' in d.relu)); t = 1101; a.deepEqual(d.a_relire(['A', 'B', 'C']), ['A', 'C']);
+  const d = new Direct({}); let t = 1000; d.now = () => t; d.e.relu = {A: 1100, B: 1300, Z: 2000};
+  a.deepEqual(d.a_relire(['A', 'B', 'C']), ['C']); a.ok(!('Z' in d.e.relu)); t = 1101; a.deepEqual(d.a_relire(['A', 'B', 'C']), ['A', 'C']);
 });
