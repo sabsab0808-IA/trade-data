@@ -24,3 +24,10 @@ Saber veut un copieur : il tourne en fictif avec les wallets les plus proches de
 - Prix : réserves du pool lues sur la chaîne après avoir vu l'ordre. Frais, glissement et coûts réseau comme PROTOCOLE.md. Le retard est noté en slots (0,4 s environ) et en secondes.
 - Un ordre vu plus de 20 s après son bloc n'est pas acheté (noté « trop tard »). Une vente est toujours faite.
 - Jugement : toutes les copies ensemble, après 100 copies fermées et 14 jours : moyenne positive au bas de la marge (loi de Student par journée), positive sans les 3 meilleures. Un essai de plus (6 chez le Suiveur).
+
+### Jugement de S6, précisé avec le Quant avant tout trade (remplace le seuil écrit plus haut)
+- Seuil : 5 % partagés entre les 6 essais du Suiveur, loi de Student par journée : 3,11 erreurs types à 14 jours, 2,83 à 30 jours. Le « bas » affiché par le robot est à 95 % simple : il ne vaut pas verdict.
+- Un seul examen, dès 100 copies fermées et 14 jours. Les copies encore ouvertes comptent à leur valeur de revente.
+- Seul l'ensemble est jugé : aucun wallet seul ne peut être déclaré gagnant.
+- Changer la liste, la mise ou un délai = nouvel essai, compteur à zéro. Le remplacement automatique d'un titulaire inactif n'en est pas un.
+- En cas de réussite : confirmation sur 14 nouveaux jours et 100 nouvelles copies, seuil 2,16.
