@@ -152,11 +152,14 @@ const AGES = new WeakMap();              // âge d'une réponse gardée en mémo
 async function lire(u, e) {
   const h = new URL(u).hostname.split('.').at(-2), c = (e.reseau ??= {})[h] ??= [0, 0];      // [appels, refus]
   c[0]++;
-  const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json'}, signal: AbortSignal.timeout(12000)});
+  const stop = new AbortController(), minuterie = setTimeout(() => stop.abort(), 12000);     // AbortSignal.timeout garderait l'objet éveillé, donc compté, 12 s après chaque réponse
+  try {
+  const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json'}, signal: stop.signal});
   if (!r.ok) { c[1]++; await r.body?.cancel(); throw new Error('HTTP ' + r.status + ' ' + new URL(u).hostname); }
   const j = await r.json();
   if (j && typeof j === 'object') AGES.set(j, +(r.headers.get('Age') ?? (r.headers.get('cf-cache-status') === 'HIT' ? 30 : 0)));
   return j;
+  } finally { clearTimeout(minuterie); }
 }
 class Direct {
   patient = true;
