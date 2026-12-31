@@ -49,4 +49,4 @@ Une tentative touchée par un arrêt du robot est montrée mais pas comptée.
 
 ## Fichiers
 agressif.js (robot), test_agressif.mjs, objet.patch (à appliquer sur pumpfun/cloudflare/eclaireur_objet.js, commit 9d0b5ef de claude/project-thread-s5ru5v), simule.py, simule2.py, test_simule.py. Lecture : /agressif.json.
-Assemblage contrôlé avec 9d0b5ef et 0d661c3 : esbuild --bundle --minify --charset=utf8 --format=esm, 25 353 octets, sha256 37daa8f9b862805f7e156ad6b1424fa6bb8ec27c102a097a7e0672e2defdba61.
+Assemblage contrôlé avec 9d0b5ef (cloudflare) et af5f294 (twitter) : esbuild --bundle --minify --charset=utf8 --format=esm, 25 353 octets, sha256 37daa8f9b862805f7e156ad6b1424fa6bb8ec27c102a097a7e0672e2defdba61.
