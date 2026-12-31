@@ -2,6 +2,7 @@
 // Avec la clé HELIUS_KEY (secret Cloudflare, posé par Saber) : le robot crée lui-même son webhook, Helius pousse chaque échange sur /helius, et un réveil par minute sert de filet.
 // Sans clé : nœuds publics toutes les 3 s, avec un repos qui double à chaque refus.
 import {Copieur, neuf, bilan, LISTE} from './copieur.js';
+import {prepare, historique, TROU} from '../../cloudflare/historique.js';
 const LISTES = ['trades', 'signaux'], DUREE = 30 * 86400, PAS = 3000, FILET = 60000, HELIUS = 'https://mainnet.helius-rpc.com/?api-key=', CROCHETS = 'https://api-mainnet.helius-rpc.com/v0/webhooks', ICI = 'https://robot-pumpfun-copieur.hautecasse.workers.dev/helius', NOEUDS = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
 async function lis(u, o, ms) { const a = new AbortController, m = setTimeout(() => a.abort(), ms); try { const r = await fetch(u, {...o, signal: a.signal}); return [r.status, await r.text()]; } finally { clearTimeout(m); } }
 class Chaine {
@@ -30,7 +31,7 @@ class Chaine {
 export class CopieurFictif {
   constructor(ctx, env) {
     this.ctx = ctx; this.env = env; const s = this.sql = ctx.storage.sql;
-    s.exec('CREATE TABLE IF NOT EXISTS etat(id INTEGER PRIMARY KEY, j TEXT)'); s.exec('CREATE TABLE IF NOT EXISTS lignes(id INTEGER PRIMARY KEY, l TEXT, j TEXT)');
+    s.exec('CREATE TABLE IF NOT EXISTS etat(id INTEGER PRIMARY KEY, j TEXT)'); s.exec('CREATE TABLE IF NOT EXISTS lignes(id INTEGER PRIMARY KEY, l TEXT, j TEXT)'); prepare(s);
     const l = [...s.exec('SELECT j FROM etat WHERE id=1')]; this.e = l.length ? JSON.parse(l[0].j) : neuf(Date.now() / 1000);
     for (const n of LISTES) this.e[n] = [];
     const k = [...s.exec('SELECT j FROM etat WHERE id=2')]; this.crochet = k.length ? JSON.parse(k[0].j) : null;    // {id, mot} : jamais publié
@@ -42,10 +43,10 @@ export class CopieurFictif {
       for (const n of LISTES) for (const x of this.e[n]) this.sql.exec('INSERT INTO lignes(l,j) VALUES(?,?)', n, JSON.stringify(x));
       this.sql.exec('INSERT OR REPLACE INTO etat VALUES(1,?)', JSON.stringify(reste));
     });
-    for (const n of LISTES) this.e[n].length = 0; this.c.change = false;
+    for (const n of LISTES) this.e[n].length = 0; this.c.change = false; this.sauve_t = Date.now();
   }
   /** Un seul travail à la fois : le réveil et le webhook ne se mélangent pas. */
-  seul(f) { const p = this.file.then(f).catch(x => { this.err = {t: Date.now() / 1000, x: String(x?.stack ?? x).slice(0, 300)}; }).then(() => { if (this.c.change || this.e.compteurs.passages % 100 === 0) this.sauve(); }); this.file = p.catch(() => {}); return p; }
+  seul(f) { const p = this.file.then(f).catch(x => { this.err = {t: Date.now() / 1000, x: String(x?.stack ?? x).slice(0, 300)}; }).then(() => { if (this.c.change || Date.now() - (this.sauve_t ?? 0) > 300000) this.sauve(); }); this.file = p.catch(() => {}); return p; }
   /** Crée ou reprend le webhook. Le mot de passe est tiré au sort ici et reste dans l'objet. */
   async accroche() {
     if (!this.env.HELIUS_KEY || this.crochet || Date.now() < (this.encore ?? 0)) return;
@@ -60,7 +61,9 @@ export class CopieurFictif {
   }
   fini() { return Date.now() / 1000 - this.e.debut > DUREE; }
   async alarm() {
-    if (this.fini()) return; const t = Date.now();
+    if (this.fini()) return; const t = Date.now(), e = this.e;
+    if (e.passe && t / 1000 - e.passe > TROU) { (e.coupures ??= []).push({debut: e.passe, fin: t / 1000, ouvertes: e.pos.map(p => ({w: p.w, mint: p.mint, t0: p.t0}))}); this.c.change = true; }
+    e.passe = t / 1000;
     try { await this.seul(async () => { await this.accroche(); await this.c.pas(); if (this.crochet || this.e.compteurs.passages % 20 === 0 || this.e.pos.some(p => p.sortir)) await this.c.surveille(); }); }
     finally { const presse = !this.crochet || this.e.attente.length || this.e.pos.some(p => p.sortir) || !this.e.titulaires.length && !this.e.revu; await this.ctx.storage.setAlarm(Math.max(Date.now() + 300, t + (presse ? PAS : FILET))); }
   }
@@ -70,7 +73,8 @@ export class CopieurFictif {
       if (!this.crochet) return new Response('Introuvable', {status: 404}); if (req.headers.get('Authorization') !== this.crochet.mot) return new Response('Refusé', {status: 403});
       const x = await req.json(); await this.seul(() => this.c.pousse(Array.isArray(x) ? x : [x])); return new Response('ok'); }
     if (!this.fini() && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 100);
-    const {fait, attente, ...r} = this.e, L = n => [...this.sql.exec('SELECT j FROM lignes WHERE l=? ORDER BY id', n)].map(y => JSON.parse(y.j)).concat(this.e[n]);
+    if (u === '/veille') return new Response('ok');      // veilleur : ne lit pas l'historique
+    const {fait, attente, ...r} = this.e, H = historique(this.sql, 'lignes', 'id', 'id,l,j', y => [y.l, JSON.parse(y.j)]), L = n => H.filter(x => x[0] === n).map(x => x[1]).concat(this.e[n]);
     r.valeurs = Object.fromEntries(Object.keys(this.e.comptes).map(w => [w, this.c.valeur(w)])); r.trades = L('trades'); r.signaux = L('signaux');
     r.bilan = bilan(r.trades); r.par_wallet = Object.fromEntries(Object.keys(this.e.comptes).map(w => [w, bilan(r.trades.filter(x => x.w === w))]));
     r.liste = LISTE.map(w => ({w, titulaire: r.titulaires.includes(w), dernier_echange: r.vu[w] ?? null})); r.noeuds = this.src.etat; r.erreur = this.err ?? null; r.webhook = {actif: !!this.crochet, cle: !!this.env.HELIUS_KEY, erreur: this.errCrochet ?? null}; r.fini = this.fini(); r.attente = attente.length;
@@ -88,5 +92,5 @@ export default {
     }
     return req.method === 'GET' && ['/etat.json', '/sante'].includes(u) ? robot(env).fetch(req) : new Response('Introuvable', {status: 404});
   },
-  async scheduled(_, env) { await (await robot(env).fetch('https://robot/sante')).text(); },
+  async scheduled(_, env) { await (await robot(env).fetch('https://robot/veille')).text(); },
 };

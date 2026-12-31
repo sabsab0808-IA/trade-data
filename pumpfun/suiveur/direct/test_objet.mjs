@@ -1,7 +1,7 @@
 // Le code réduit, avec un faux objet Cloudflare, de faux nœuds Solana et un faux Helius.
 import assert from 'node:assert/strict'; import {DatabaseSync} from 'node:sqlite';
 import porte, {CopieurFictif} from './worker.min.js';
-const fabrique = env => { const db = new DatabaseSync(':memory:'), z = {reveil: null}, ctx = {storage: {sql: {exec: (q, ...a) => { const s = db.prepare(q); return /^SELECT/.test(q) ? s.all(...a) : (s.run(...a), []); }}, transactionSync: f => f(), getAlarm: async () => z.reveil, setAlarm: async t => { z.reveil = t; }}}; const o = new CopieurFictif(ctx, env); env.ROBOT = {idFromName: x => x, get: () => ({fetch: (r, i) => o.fetch(r instanceof Request ? r : new Request(r, i))})}; return {o, z, ctx, j: async p => (await porte.fetch(new Request('https://r' + p), env)).json(), poste: (b, h) => porte.fetch(new Request('https://r/helius', {method: 'POST', body: b, headers: h}), env)}; };
+const fabrique = env => { const db = new DatabaseSync(':memory:'), z = {reveil: null, lues: 0}, ctx = {storage: {sql: {exec: (q, ...a) => { const s = db.prepare(q); return /^SELECT/.test(q) ? (r => { z.lues += r.length; return r; })(s.all(...a)) : (s.run(...a), []); }}, transactionSync: f => f(), getAlarm: async () => z.reveil, setAlarm: async t => { z.reveil = t; }}}; const o = new CopieurFictif(ctx, env); env.ROBOT = {idFromName: x => x, get: () => ({fetch: (r, i) => o.fetch(r instanceof Request ? r : new Request(r, i))})}; return {o, z, ctx, db, env, j: async p => (await porte.fetch(new Request('https://r' + p), env)).json(), poste: (b, h) => porte.fetch(new Request('https://r/helius', {method: 'POST', body: b, headers: h}), env)}; };
 const appels = [], sig = x => ({jsonrpc: '2.0', id: x.id, result: x.method === 'getSignaturesForAddress' ? x.params[1].until ? [] : [{signature: 's' + x.params[0], blockTime: Date.now() / 1000 - 100, slot: 1, err: null}] : null});
 let mot, refus = false;
 globalThis.fetch = async (u, o = {}) => {
@@ -22,4 +22,10 @@ s = await B.j('/sante'); assert.equal(s.webhook.actif, true); assert.equal(s.tit
 assert.ok(B.z.reveil - Date.now() > 50000); for (const p of ['/sante', '/etat.json']) { const t = JSON.stringify(await B.j(p)); assert.ok(!t.includes('CLE123') && !t.includes(mot.authHeader)); }
 assert.equal((await B.poste('[]', {})).status, 403); assert.equal((await B.poste('[]', {Authorization: mot.authHeader})).status, 200);
 const B2 = new CopieurFictif(B.ctx, {HELIUS_KEY: 'CLE123'}); assert.equal(B2.crochet.id, 'h1'); assert.equal(B2.e.titulaires.length, 4);
+// historique : mêmes listes, peu de lignes lues ; veilleur sans lecture et fermé à l'extérieur
+const M = 1200; for (let i = 0; i < M; i++) A.db.prepare('INSERT INTO lignes(l,j) VALUES(?,?)').run(i % 3 ? 'signaux' : 'trades', JSON.stringify(i % 3 ? {i} : {i, t0: i, net: .1, brut: .1, w: 'x', retard: {}}));
+let x = await A.j('/etat.json'); A.z.lues = 0; const y = await A.j('/etat.json'); assert.deepEqual(y.trades, x.trades); assert.deepEqual(y.signaux, x.signaux); assert.equal(y.trades.length, 400); assert.deepEqual(y.trades.map(t => t.i), Array.from({length: 400}, (_, i) => 3 * i)); assert.ok(A.z.lues < 220, A.z.lues);
+A.z.lues = 0; A.z.reveil = null; await porte.scheduled(null, A.env); assert.equal(A.z.lues, 0); assert.ok(A.z.reveil); assert.equal((await porte.fetch(new Request('https://r/veille'), A.env)).status, 404);
+// coupure notée une fois ; un arrêt normal entre deux enregistrements n'en est pas une
+A.o.e.passe = Date.now() / 1000 - 400; await A.o.alarm(); assert.equal(A.o.e.coupures, undefined); A.o.e.passe -= 7000; await A.o.alarm(); await A.o.alarm(); assert.equal(A.o.e.coupures.length, 1);
 console.log('OK objet');
