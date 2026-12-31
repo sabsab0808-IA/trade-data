@@ -5,7 +5,7 @@
 const SOL = 'So11111111111111111111111111111111111111112';
 const CFG = {depart: 40, mise: 8, max_pos: 3, plancher: 28, compte: 'D-S1', service: .005, glissement: .01, reseau_sol: .0005, retard: 3, pas_sortie: 10, pas_scan: 60, pause: 3600};
 const SORTIES = {S1: [.20, -.10, 900], S2: [.50, -.20, 3600]};
-const DUREE = 7 * 86400;               // le robot s'arrête seul après 7 jours
+const DUREE = Infinity;            // sans date de fin (demande de Saber, 31/12/2026)
 const frais = mc => mc < 420 ? .0125 : .012;
 const arr = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
 

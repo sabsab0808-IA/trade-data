@@ -4,7 +4,7 @@
 import {Eclaireur, Direct, neuf} from '../twitter/eclaireur.js';
 import {Testeurs, bilan, neuf as neufTesteurs} from '../twitter/testeurs.js';
 import {prepare, historique, coupure} from './historique.js';
-const DUREE = 7 * 86400, LISTES = ['trades', 'signaux', 'courbe'];
+const DUREE = Infinity, LISTES = ['trades', 'signaux', 'courbe'];
 export class EclaireurFictif {
   constructor(ctx, env) {
     this.ctx = ctx; const s = this.sql = ctx.storage.sql;
