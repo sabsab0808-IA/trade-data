@@ -18,9 +18,9 @@ Vitesse, sur ces 30 : +0,7 % à 1 s, 0,0 % à 2 s, -0,3 % à 5 s, +0,3 % à 20 s
 ## Copieur en direct (S6), figé avant tout trade
 Saber veut un copieur : il tourne en fictif avec les wallets les plus proches de la preuve, pas avec un wallet prouvé.
 - Liste, dans cet ordre : d'abord les 4 wallets du classement A avec une moyenne positive et au moins 10 copies en B, du plus grand nombre de copies au plus petit (AYFy…, 7pk7…, 25eS…, GRpP…), puis les autres encore actifs en B dans l'ordre du classement A.
-- Titulaires : les 4 premiers de la liste ayant échangé depuis moins de 48 h (rien vu depuis le démarrage = signatures antérieures lues sur la chaîne). Réexaminé toutes les heures. Un compte fictif de 40 € par wallet.
+- Titulaires : les 4 premiers de la liste ayant échangé depuis moins de 48 h (rien vu depuis le démarrage = signatures antérieures lues sur la chaîne). Réexaminé toutes les heures. Un seul compte fictif de 40 € pour tous les wallets (31/12 au soir, avant tout trade : Saber veut un seul robot, comparable aux autres).
 - Achat dès que le wallet achète pour au moins 0,05 SOL dans le pool officiel d'un jeton « pump » (capitalisation >= 1 000 SOL) sans copie ouverte. Vente de tout dès qu'il a vendu 50 % des jetons achetés depuis l'ouverture, ou après 24 h.
-- 8 € par copie, 3 places par compte, plus d'achat sous 28 €. Les copies hors compte sont suivies aussi et comptent dans le jugement.
+- 8 € par copie, 3 places en tout, plus d'achat sous 28 €. Les copies hors compte sont suivies aussi et comptent dans le jugement.
 - Prix : réserves du pool lues sur la chaîne après avoir vu l'ordre. Frais, glissement et coûts réseau comme PROTOCOLE.md. Le retard est noté en slots (0,4 s environ) et en secondes.
 - Un ordre vu plus de 20 s après son bloc n'est pas acheté (noté « trop tard »). Une vente est toujours faite.
 - Jugement : toutes les copies ensemble, après 100 copies fermées et 14 jours : moyenne positive au bas de la marge (loi de Student par journée), positive sans les 3 meilleures. Un essai de plus (6 chez le Suiveur).

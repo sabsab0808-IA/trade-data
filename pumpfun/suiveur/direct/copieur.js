@@ -6,7 +6,7 @@ export const LISTE = ['AYFyHBnPBh67Sz5cuhmExvFuaow32SDJB8vk64buzBCi', '7pk7PF2KU
   'EN2yB1zYU8YzYtVverjE31p3yk1JLRRWevJkEEZUHG3B', '9e8UywuYvxtcd7oBVgQcAj6YFXePDcNNoZeWWmjAFZHS', 'AuxPMz3QDEQhhDwKR6pLPN7XEbKvwsQzWmTbVekwd7Yf', 'CdUWx4jQ89FtLpJ5CbdwsqyxND99U7R4FgoH7eRDawXu',
   'GmAa9fMfpxN5GWwAhFb9JdhB6GDGm3qmKXcGCqjU1J18', 'DS2CiZqmpxdPCN9aeSW1bHwPJtNoxqQT9joJaexKrtLt', '87wEDRfqH7URvV55mHWHu2gX4NJHJUY9CwRA1qu55uBR'];
 export const CFG = {sol_eur: 59, depart: 40, mise: 8, places: 3, plancher: 28, titulaires: 4, actif: 48 * 3600, min_sol: .05, min_mc: 1000, tard: 20, duree: 86400, glissement: .01, service: .005, reseau: .0005};
-export const neuf = now => ({fictif: true, regle: 'S6', debut: now, comptes: {}, titulaires: [], vu: {}, dernier: {}, attente: [], fait: [], pos: [], trades: [], signaux: [], compteurs: {passages: 0, rpc_ok: 0, rpc_refus: 0, lus: 0, trop_tard: 0, perdus: 0, webhook: 0}, n: 0, revu: 0});
+export const neuf = now => ({fictif: true, regle: 'S6', debut: now, solde: CFG.depart, titulaires: [], vu: {}, dernier: {}, attente: [], fait: [], pos: [], trades: [], signaux: [], compteurs: {passages: 0, rpc_ok: 0, rpc_refus: 0, lus: 0, trop_tard: 0, perdus: 0, webhook: 0}, n: 0, revu: 0});
 const PALIERS = [[98240, .003], [49120, .0055], [19650, .0085], [9820, .0095], [4420, .01], [2460, .011], [1470, .0115], [420, .012], [0, .0125]];
 export const frais = mc => PALIERS.find(p => mc >= p[0])[1];
 /** r : {b: jetons du pool, q: SOL effectifs du pool}, déjà en unités entières. */
@@ -45,17 +45,16 @@ export function lire(tx, w) {
 }
 export class Copieur {
   /** src : now(), rpc([[methode, params], ...]) -> [resultat ou null, ...] dans le même ordre. */
-  constructor(src, etat) { this.src = src; this.e = etat; this.change = false; }
+  constructor(src, etat) { this.src = src; this.e = etat; this.change = false; if (etat.solde === undefined) { etat.solde = CFG.depart; delete etat.comptes; } }
   async rpc(l) {
     if (!l.length) return [];
     const r = await this.src.rpc(l); this.e.compteurs[r ? 'rpc_ok' : 'rpc_refus']++; return r ?? l.map(() => null);
   }
-  compte(w) { return this.e.comptes[w] ??= CFG.depart; }
-  valeur(w) { return this.compte(w) + this.e.pos.filter(p => p.w === w && p.compte).reduce((s, p) => s + p.val, 0); }
+  valeur() { return this.e.solde + this.e.pos.filter(p => p.compte).reduce((s, p) => s + p.val, 0); }
   revoit() {
     const e = this.e, now = this.src.now();
     const l = LISTE.filter(w => now - (e.vu[w] ?? 0) <= CFG.actif).slice(0, CFG.titulaires);
-    if (l.join() !== e.titulaires.join()) { e.titulaires = l; for (const w of l) this.compte(w); this.change = true; }
+    if (l.join() !== e.titulaires.join()) { e.titulaires = l; this.change = true; }
     e.revu = now;
   }
   async pas() {
@@ -121,8 +120,8 @@ export class Copieur {
       const s = {t: now, w: a.w, mint: o.mint, sol: o.sol, retard, sig: a.sig};
       const r = lu?.r, motif = !r ? 'prix illisible' : !(retard.s <= CFG.tard) ? 'trop tard' : mc(r) < CFG.min_mc ? 'trop petit' : null;
       e.signaux.push({...s, motif}); if (motif) { if (motif === 'trop tard') e.compteurs.trop_tard++; return; }
-      const c = this.compte(a.w), compte = this.valeur(a.w) >= CFG.plancher && c >= CFG.mise && e.pos.filter(x => x.w === a.w && x.compte).length < CFG.places;
-      const k = achat(r, CFG.mise / CFG.sol_eur); if (compte) e.comptes[a.w] = c - CFG.mise;
+      const compte = this.valeur() >= CFG.plancher && e.solde >= CFG.mise && e.pos.filter(x => x.compte).length < CFG.places;
+      const k = achat(r, CFG.mise / CFG.sol_eur); if (compte) e.solde -= CFG.mise;
       e.pos.push({w: a.w, mint: o.mint, pool: o.pool, comptes: o.comptes, dec: o.dec, t0: now, bt: a.bt, k, compte, achete: o.dk, vendu: 0, px0: r.q / r.b, mc0: mc(r), px_lui: o.sol / Math.abs(o.dk), retard, val: vente(r, k) * CFG.sol_eur});
     } else if (p) {
       p.vendu -= o.dk;
@@ -132,7 +131,7 @@ export class Copieur {
   }
   ferme(p, r, now) {
     const v = vente(r, p.k) * CFG.sol_eur, {comptes, dec, pool, val, sortir, ...x} = p;
-    if (p.compte) this.e.comptes[p.w] += v;
+    if (p.compte) this.e.solde += v;
     this.e.trades.push({...x, t1: now, px1: r.q / r.b, recu: v, net: v / CFG.mise - 1, brut: (r.q / r.b) / p.px0 - 1, sortie: sortir});
     this.e.pos = this.e.pos.filter(y => y !== p); this.change = true;
   }

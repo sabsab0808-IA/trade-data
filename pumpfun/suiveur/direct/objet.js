@@ -75,8 +75,8 @@ export class CopieurFictif {
     if (!this.fini() && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 100);
     if (u === '/veille') return new Response('ok');      // veilleur : ne lit pas l'historique
     const {fait, attente, ...r} = this.e, H = historique(this.sql, 'lignes', 'id', 'id,l,j', y => [y.l, JSON.parse(y.j)]), L = n => H.filter(x => x[0] === n).map(x => x[1]).concat(this.e[n]);
-    r.valeurs = Object.fromEntries(Object.keys(this.e.comptes).map(w => [w, this.c.valeur(w)])); r.trades = L('trades'); r.signaux = L('signaux');
-    r.bilan = bilan(r.trades); r.par_wallet = Object.fromEntries(Object.keys(this.e.comptes).map(w => [w, bilan(r.trades.filter(x => x.w === w))]));
+    r.valeur = this.c.valeur(); r.trades = L('trades'); r.signaux = L('signaux');
+    r.bilan = bilan(r.trades); r.par_wallet = Object.fromEntries([...new Set([...r.titulaires, ...r.trades.map(x => x.w)])].map(w => [w, bilan(r.trades.filter(x => x.w === w))]));
     r.liste = LISTE.map(w => ({w, titulaire: r.titulaires.includes(w), dernier_echange: r.vu[w] ?? null})); r.noeuds = this.src.etat; r.erreur = this.err ?? null; r.webhook = {actif: !!this.crochet, cle: !!this.env.HELIUS_KEY, erreur: this.errCrochet ?? null}; r.fini = this.fini(); r.attente = attente.length;
     if (u === '/sante') { r.pos = r.pos.length; r.nb_trades = r.trades.length; r.nb_signaux = r.signaux.length; delete r.trades; delete r.signaux; }
     return Response.json(r, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});

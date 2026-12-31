@@ -23,11 +23,11 @@ const ar = vente(r, achat(r, 8 / 59)) / (8 / 59) - 1; assert.ok(ar < -.045 && ar
 const e = neuf(T), c = new Copieur(src, e); ajoute('vieux', 1000, 2);
 for (let i = 0; i < 4; i++) { await c.pas(); T += 3; } assert.deepEqual(e.titulaires, [W]); assert.equal(e.pos.length, 0);
 // achat copié, pas deux fois
-ajoute('s1', 1000, 2); T += 1; await c.pas(); assert.equal(e.pos.length, 1); assert.equal(e.pos[0].retard.slots, 3); assert.equal(e.pos[0].retard.s, 1); assert.equal(e.comptes[W], 32);
+ajoute('s1', 1000, 2); T += 1; await c.pas(); assert.equal(e.pos.length, 1); assert.equal(e.pos[0].retard.slots, 3); assert.equal(e.pos[0].retard.s, 1); assert.equal(e.solde, 32);
 T += 3; await c.pas(); assert.equal(e.pos.length, 1);
 ajoute('s2', 1000, 2); T += 1; await c.pas(); assert.equal(e.pos[0].achete, 2000);                                      // il renforce : pas de second achat
 ajoute('s3', -400, -1); await c.pas(); assert.equal(e.pos.length, 1); R.q = 300;                                         // 20 % vendus : on garde
-ajoute('s4', -700, -1); await c.pas(); assert.equal(e.pos.length, 0); assert.equal(e.trades.length, 1); assert.ok(e.trades[0].net > 0); assert.ok(e.comptes[W] > 40); assert.equal(e.trades[0].sortie.motif, 'il vend');
+ajoute('s4', -700, -1); await c.pas(); assert.equal(e.pos.length, 0); assert.equal(e.trades.length, 1); assert.ok(e.trades[0].net > 0); assert.ok(e.solde > 40); assert.equal(e.trades[0].sortie.motif, 'il vend');
 // trop tard, trop petit achat, échec
 ajoute('s5', 1000, 2, {bt: T - 30}); await c.pas(); assert.equal(e.pos.length, 0); assert.equal(e.signaux.at(-1).motif, 'trop tard');
 ajoute('s6', 10, .01); ajoute('s7', 1000, 2, {err: {}}); await c.pas(); assert.equal(e.pos.length, 0);
@@ -44,8 +44,13 @@ const avant = appels, t = tx('w1', 1000, 2, {brut: true}); await c.pousse([t]); 
 // 24 h
 T += 86401; await c.surveille(); assert.equal(e.pos.length, 0); assert.equal(e.trades.at(-1).sortie.motif, '24 h');
 // plancher et places
-e.comptes[W] = 20; ajoute('x1', 1000, 2); await c.pas(); assert.equal(e.pos[0].compte, false); assert.equal(e.comptes[W], 20);
-e.pos = [40, 32, 24].slice(1).map((_, i) => ({w: W, mint: 'm' + i, compte: true, val: 7.6})); e.comptes[W] = 24; ajoute('x2', 1000, 2); await c.pas();   // 3e place utilisable : la valeur compte, pas l'argent libre
-assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, true); assert.equal(e.comptes[W], 16); e.pos = [];
+e.solde = 20; ajoute('x1', 1000, 2); await c.pas(); assert.equal(e.pos[0].compte, false); assert.equal(e.solde, 20);
+e.pos = [40, 32, 24].slice(1).map((_, i) => ({w: W, mint: 'm' + i, compte: true, val: 7.6})); e.solde = 24; ajoute('x2', 1000, 2); await c.pas();   // 3e place utilisable : la valeur compte, pas l'argent libre
+assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, true); assert.equal(e.solde, 16);
+// un seul compte pour tous les wallets : 3 places en tout, la 4e copie est suivie hors compte
+e.pos = ['A', 'B', 'C'].map((w, i) => ({w, mint: 'n' + i, compte: true, val: 8})); e.solde = 16; ajoute('x3', 1000, 2); await c.pas();
+assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, false); assert.equal(e.solde, 16); assert.equal(c.valeur(), 40); e.pos = [];
+// état enregistré par l'ancienne version (un compte par wallet, aucun trade) : repart sur un compte de 40 €
+const vieil = {...neuf(T), comptes: {[W]: 40}}; delete vieil.solde; new Copieur(src, vieil); assert.equal(vieil.solde, 40); assert.equal(vieil.comptes, undefined);
 JSON.parse(JSON.stringify(e)); assert.equal(bilan([]).copies, 0); assert.equal(bilan(e.trades).copies, e.trades.length); assert.ok(e.titulaires.includes(W));
 console.log('OK', e.trades.length, 'copies, aller-retour', ar.toFixed(4));
