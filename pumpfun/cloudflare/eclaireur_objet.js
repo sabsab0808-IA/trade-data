@@ -44,7 +44,7 @@ export class EclaireurFictif {
       const {pause, auteurs, ...t} = {...this.et, ...this.lire(this.et, 'lignes_t')};
       return Response.json({...t, bilan: bilan(t.trades, n => this.testeurs.valeur(n)), fini: this.fini()}, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
     }
-    const {vus, groupes, pause, fiches, x, journal, ...r} = this.e;
+    const {vus, groupes, pause, fiches, x, journal, relu, ...r} = this.e;
     Object.assign(r, this.lire(this.e, 'lignes'));
     r.valeurs = {R15: this.robot.valeur('R15'), R20: this.robot.valeur('R20')}; r.fini = this.fini();
     if (new URL(req.url).pathname === '/sante') { for (const n of LISTES) r[n] = r[n].length; r.pos = r.pos.length; r.refus = Object.keys(r.refus).length; r.suivis = Object.keys(vus).length; r.journal = journal; }

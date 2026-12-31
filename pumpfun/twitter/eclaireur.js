@@ -117,7 +117,7 @@ export class Eclaireur {
     for (const m of Object.keys(d)) (e.vus[m] ??= {u: null}).t = now;
     for (const [m, v] of Object.entries(e.vus)) if (now - v.t >= 7200) delete e.vus[m];
     this.note_liens(Object.fromEntries(Object.entries(d).filter(x => x[1])), now);
-    const suivis = Object.keys(e.vus), r = suivis.length ? await this.src.prix(this.src.a_relire?.(suivis) ?? suivis) : null;
+    const suivis = Object.keys(e.vus), r = suivis.length ? await this.src.prix(this.src.a_relire?.(suivis) ?? suivis, true) : null;
     if (!r) return;
     this.note_liens(r[1], now); now = this.src.now();
     this.vu = {q: r[0], t: now};                         // relu par testeurs.js, sans effet ici
@@ -217,11 +217,15 @@ export class Direct {
   note(ou, x) { this.e.journal.push([Math.round(this.now()), ou, String(x?.message ?? x).slice(0, 120)]); this.e.journal = this.e.journal.slice(-40); }
   async get(u, h = {}) {
     const c = this.e.reseau[new URL(u).hostname.split('.').at(-2)] ??= [0, 0]; c[0]++;      // [appels, refus]
-    const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json', ...h}, signal: AbortSignal.timeout(10000)});
-    if (!r.ok) { c[1]++; await r.body?.cancel(); throw new Error('HTTP ' + r.status); }
-    const age = +(r.headers.get('Age') ?? 0), j = await r.json();
-    if (Array.isArray(j)) j.lu = this.now() - age;         // heure réelle du relevé, propre à chaque réponse
-    return j;
+    // pas de AbortSignal.timeout : son minuteur garde l'objet Cloudflare éveillé, donc compté, même après la réponse
+    const coupe = new AbortController(), minuteur = setTimeout(() => coupe.abort(), 10000);
+    try {
+      const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json', ...h}, signal: coupe.signal});
+      if (!r.ok) { c[1]++; await r.body?.cancel(); throw new Error('HTTP ' + r.status); }
+      const age = +(r.headers.get('Age') ?? 0), j = await r.json();
+      if (Array.isArray(j)) j.lu = this.now() - age;         // heure réelle du relevé, propre à chaque réponse
+      return j;
+    } finally { clearTimeout(minuteur); }
   }
   async essaie(nom, u, h) { try { return await this.get(u, h); } catch (x) { this.note(nom, x); return null; } }
   async eur() { return (await this.get('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1d')).chart.result[0].meta.regularMarketPrice; }
@@ -238,30 +242,34 @@ export class Direct {
     e.n++; delete out[SOL];
     return out;
   }
-  /** Économie d'appels : un jeton encore sur la courbe est relu toutes les 2 min (il faut 3 min de pool pour être acheté), un pool sous 20 SOL toutes les 5 min. */
+  /** Économie d'appels : un jeton encore sur la courbe est relu toutes les 2 min (il faut 3 min de pool pour être acheté), un pool sous 20 SOL toutes les 5 min.
+   *  Gardé dans l'état : l'objet Cloudflare s'endort entre deux passages et perd sa mémoire vive. */
   a_relire(mints) {
-    const t = this.now(), R = this.relu ??= {}, garde = new Set(mints);
+    const t = this.now(), R = this.e.relu ??= {}, garde = new Set(mints);
     for (const m of Object.keys(R)) if (!garde.has(m)) delete R[m];
     return mints.filter(m => !(R[m] > t));
   }
-  async prix(mints) {
-    const q = {}, liens = {}, R = this.relu ??= {};
+  /** partiel : pour la recherche, un lot refusé ne fait pas perdre les autres. Pour les ordres, tout ou rien. */
+  async prix(mints, partiel = false) {
+    const q = {}, liens = {}, R = this.e.relu ??= {};
     const lots = []; for (let i = 0; i < mints.length; i += 30) lots.push(mints.slice(i, i + 30));
     const rs = await Promise.all(lots.map(l => this.essaie('prix', 'https://api.dexscreener.com/tokens/v1/solana/' + l.join(','))));
-    if (rs.includes(null)) return null;
+    if (partiel ? lots.length && rs.every(r => !r) : rs.includes(null)) return null;
+    const refuses = new Set(lots.filter((_, i) => !rs[i]).flat());
     for (const r of rs) {
+      if (!r) continue;
       const lu = r.lu;
       for (const p of r) {
         const a = p.baseToken.address, liq = +(p.liquidity?.quote || 0), n = +(p.priceNative || 0), d = +(p.priceUsd || 0);
         for (const l of p.info?.socials ?? []) if (l.type === 'twitter') liens[a] ??= l.url;
         if (p.dexId !== 'pumpswap' || p.quoteToken.address !== SOL || !(Math.min(liq, n, d) > 0) || (a in q && q[a].liq >= liq)) continue;
         const su = d / n;
-        if (liq >= 20) delete R[a]; else R[a] = this.now() + 285;
+        if (liq >= 20) delete R[a]; else R[a] = Math.round(this.now()) + 285;
         q[a] = {nom: (p.baseToken.symbol ?? '?').slice(0, 20), pool: p.pairAddress, lu, px: n, liq, solusd: su, mc: +(p.marketCap || p.fdv || 0) / su, v5: (p.volume?.m5 || 0) / su,
           b5: p.txns?.m5?.buys ?? 0, s5: p.txns?.m5?.sells ?? 0, c5: (p.priceChange?.m5 || 0) / 100, age: p.pairCreatedAt ? this.now() - p.pairCreatedAt / 1000 : 0};
       }
     }
-    for (const a of mints) if (!(a in q)) R[a] = this.now() + 105;
+    for (const a of mints) if (!(a in q) && !refuses.has(a)) R[a] = Math.round(this.now()) + 105;
     return [q, liens];
   }
   /** Auteur réel d'un tweet selon X (oEmbed, public). null si X ne répond pas. */
