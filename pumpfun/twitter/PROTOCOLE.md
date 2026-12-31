@@ -34,3 +34,4 @@ Le plafond de 30 entre capitalisation et SOL du pool limite la taille (environ 1
 - v1, 18h10 : premier essai de 11 min, 3 signaux témoins, aucun achat fermé. Non compté.
 - v2, 18h30, avant tout achat fermé : exécution sur prix frais seulement, contrôle du pool officiel, moins d'appels (DexScreener refusait), marge par journée, z = 2,64, 14 jours. Seuils des règles et des sorties inchangés. Relecture par le Quant.
 - v2, 18h45 : même critère de pool officiel, mais calculé au lieu d'être demandé à GeckoTerminal, qui refusait 8 appels sur 11 et faisait manquer des signaux. Aucun seuil changé.
+- 31/12, 3h : moins d'appels à DexScreener, qui refusait par vagues. Un jeton encore sur la courbe est relu toutes les 2 min et un pool sous 20 SOL toutes les 5 min, au lieu de 30 s. Aucun seuil changé ; un pool presque vide qui remonterait peut être vu jusqu'à 5 min plus tard.

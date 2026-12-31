@@ -1,0 +1,63 @@
+import test from 'node:test'; import a from 'node:assert/strict';
+import {Testeurs, neuf, TESTEURS, auteur, bilan} from './testeurs.js'; import {Direct, pool_officiel} from './eclaireur.js';
+const T0 = 1798700000, A = 'DNMgZfE8MZCGqkubfEDDsxD9MXHL6Y7ed4j9P4jopump', POOL = await pool_officiel(A);
+const cot = (px = 1e-6, o = {}) => ({nom: 'AAA', pool: POOL, px, liq: 200, solusd: 60, mc: 1000, v5: 50, b5: 100, s5: 50, c5: .2, age: 600, ...o});
+const tw = (t, n = 'bob') => `https://x.com/${n}/status/${(BigInt(Math.round(t * 1000)) - 1288834974657n) << 22n}?s=20`;
+/** prix(t) à chaque passage de 10 s ; recherche toutes les 30 s. */
+async function joue(prix, lien, {sec = 2000, groupe = 1, vieux = () => 0, vrai = null} = {}) {
+  const src = {t: T0, now() { return this.t; }, async prix() { this.t += .3; const q = prix(this.t - T0); return [q ? {[A]: {...q, lu: this.t - vieux(this.t - T0)}} : {}, {}]; }, async auteur() { return vrai; }};
+  const {lien_x} = await import('./eclaireur.js'), x = lien_x(lien), g = x ? {[x[0]]: Object.fromEntries(Array.from({length: groupe}, (_, i) => ['m' + i, T0]))} : {};
+  const robot = {e: {eurusd: 1, vus: {[A]: {u: lien}}, groupes: g, fiches: {}}, vu: null}, r = new Testeurs(src, neuf(T0), robot);
+  for (let k = 0; k * 10 < sec; k++) { src.t = Math.max(src.t, T0 + k * 10); const q = prix(src.t - T0); if (k % 3 === 0 && q) robot.vu = {q: {[A]: q}, t: src.t}; await r.pas(); }
+  return r;
+}
+const noms = r => r.e.signaux.map(s => s.testeur).sort(), tri = (...x) => x.sort();
+test('chaque testeur prend ce qui le concerne', async () => {
+  const s = {sec: 40};
+  a.deepEqual(noms(await joue(() => cot(), tw(T0 - 60), s)), tri('Référence', 'Tweet éclair', 'Tweet du jour', 'Entrée précoce', 'Sortie express', 'Laisser courir'));
+  a.deepEqual(noms(await joue(() => cot(), tw(T0 - 3600), s)), tri('Référence', 'Tweet du jour', 'Entrée précoce', 'Sortie express', 'Laisser courir'));
+  a.deepEqual(noms(await joue(() => cot(), tw(T0 - 50000), s)), ['Tweet du jour']);
+  a.deepEqual(noms(await joue(() => cot(), tw(T0 - 60), {...s, prix: 0})).includes('Hype forte'), false);
+  a.ok(noms(await joue(() => cot(1e-6, {v5: 150, b5: 300}), tw(T0 - 60), s)).includes('Hype forte'));
+  a.deepEqual(noms(await joue(() => cot(1e-6, {v5: 15, b5: 30, s5: 20}), tw(T0 - 60), s)), ['Entrée précoce']);
+  a.deepEqual(noms(await joue(() => cot(), null, s)), ['Sans Twitter']);
+  a.deepEqual(noms(await joue(() => cot(), 'https://x.com/bob', s)), ['Comptes de projet']);
+  a.deepEqual(noms(await joue(() => cot(), 'https://x.com/bob', {...s, groupe: 2})), ['Comptes de projet', 'Meute de deux']);
+  a.deepEqual(noms(await joue(() => cot(), 'https://x.com/i/communities/123', s)), ['Communautés']);
+});
+test('grands comptes : faux auteur refusé, auteur noté', async () => {
+  const f = v => joue(() => cot(1e-6, {v5: 15, b5: 30, s5: 20}), tw(T0 - 9000, 'ElonMusk'), {sec: 40, vrai: v});
+  a.deepEqual(noms(await f('elonmusk')), ['Grands comptes']); a.equal((await f('elonmusk')).e.signaux[0].auteur, 'vérifié');
+  a.deepEqual(noms(await f('escroc')), []); a.equal((await f(null)).e.signaux[0].auteur, 'inconnu');
+  a.equal(auteur('https://x.com/i/status/2138322376001773814'), 'i');
+});
+test('filtre commun et pool non officiel', async () => {
+  for (const o of [{pool: 'AUTRE'}, {liq: 79}, {mc: 7000}, {age: 100}]) a.deepEqual(noms(await joue(() => cot(1e-6, o), tw(T0 - 60), {sec: 60})), [], JSON.stringify(o));
+});
+test('jamais servi à un prix antérieur à la décision', async () => {
+  const r = await joue(t => cot(1e-6 * (1 + t / 1e4)), tw(T0 - 60), {sec: 100, vieux: t => t % 30});
+  a.ok(r.e.signaux.length > 0); for (const s of r.e.signaux) { a.ok(s.retard >= 2.5 && s.retard <= 45, s.retard); a.ok(s.px > s.vu); }
+  a.deepEqual((await joue(() => cot(), tw(T0 - 60), {sec: 100, vieux: t => t + 5})).e.signaux, []);      // jamais de prix frais : abandon
+});
+const par = r => Object.fromEntries(r.e.trades.map(t => [t.testeur, t]));
+test('sorties', async () => {
+  let p = par(await joue(t => t < 25 ? cot() : t < 200 ? cot(1.8e-6) : cot(1e-9, {liq: .001}), tw(T0 - 60)));
+  a.equal(p['Sortie express'].why, 'objectif'); a.ok(p['Sortie express'].net > .6); a.ok(Math.abs(p['Référence'].net) < .01 && p['Référence'].mise_reprise); a.equal(p['Référence'].why, 'pool vidé');
+  p = par(await joue(t => t < 25 ? cot() : cot(.8e-6), tw(T0 - 60)));
+  a.equal(p['Sortie express'].why, 'stop'); a.equal(p['Référence'].why, 'temps');
+  p = par(await joue(t => t < 25 ? cot() : t < 100 ? cot(3e-6) : cot(1.9e-6), tw(T0 - 60), {sec: 8000}));
+  a.equal(p['Référence'].why, 'suiveur'); a.equal(p['Laisser courir'].why, 'temps');
+  p = par(await joue(t => t < 25 ? cot() : null, tw(T0 - 60), {sec: 900})); a.equal(p['Référence'].net, -1); a.equal(p['Référence'].why, 'disparu');
+});
+test('caisse juste, un achat par pause', async () => {
+  const r = await joue(t => cot(1e-6 * (1 + .5 * Math.sin(t / 90))), tw(T0 - 60), {sec: 7000});
+  for (const {nom} of TESTEURS) {
+    const ts = r.e.trades.filter(t => t.testeur === nom && t.compte), po = r.e.pos.filter(p => p.testeur === nom && p.compte);
+    a.ok(Math.abs(r.e.comptes[nom] - 40 - ts.reduce((s, t) => s + t.recu - 4, 0) - po.reduce((s, p) => s + p.encaisse - 4, 0)) < 1e-3, nom); a.ok(r.e.signaux.filter(s => s.testeur === nom).length <= 1);
+  }
+  const b = bilan(r.e.trades, n => r.valeur(n)); a.equal(b.length, 12); JSON.stringify(b);
+});
+test('relecture économe', () => {
+  const d = new Direct({}); let t = 1000; d.now = () => t; d.relu = {A: 1100, B: 1300, Z: 2000};
+  a.deepEqual(d.a_relire(['A', 'B', 'C']), ['C']); a.ok(!('Z' in d.relu)); t = 1101; a.deepEqual(d.a_relire(['A', 'B', 'C']), ['A', 'C']);
+});

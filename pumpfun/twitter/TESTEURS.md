@@ -1,0 +1,37 @@
+# Testeurs : règles figées le 31/12/2026, avant tout résultat des testeurs
+Argent fictif. Demande de Saber : plusieurs testeurs sur le modèle de l'Éclaireur, avec d'autres réglages ou d'autres comptes X suivis.
+Écrit après avoir vu 8 h de l'Éclaireur (5 achats « Tweet chaud », 57 témoins, témoin à environ -25 % par achat). Seuls les achats faits après la mise en ligne comptent.
+
+## Commun
+Filtre, coûts, mise de 4 €, 3 positions, plus d'achat sous 28 €, pause de 2 h par jeton : comme PROTOCOLE.md version 2. Un compte fictif de 40 € par testeur. Tous les signaux sont suivis, même hors compte.
+Un ordre décidé à un passage est exécuté au passage suivant (10 s), seulement à un prix relevé au moins 2,5 s après la décision. Un achat non servi en 45 s est abandonné.
+- Confirmation normale : 30 SOL et 100 trades en 5 min, achats >= 1,3 x ventes, hausse de 0 à 60 %.
+- Confirmation souple : 10 SOL et 40 trades, achats >= 1,1 x ventes, hausse de 0 à 100 %.
+- Confirmation forte : 100 SOL et 300 trades, le reste comme la normale.
+- Sortie normale : mise reprise à x1,5 net, reste vendu à 30 % sous le plus haut, stop -25 %, 30 min.
+
+## Repères (pas des essais)
+- Référence : tweet de moins de 2 h, confirmation et sortie normales.
+- Sans Twitter : aucun lien X, pool de moins de 24 h, confirmation et sortie normales.
+
+## Dix testeurs, une idée chacun
+| Testeur | Achète | Ce qui change |
+|---|---|---|
+| Tweet éclair | tweet de moins de 30 min | fraîcheur |
+| Tweet du jour | tweet de moins de 24 h | fraîcheur |
+| Entrée précoce | tweet de moins de 2 h, confirmation souple | entre plus tôt |
+| Hype forte | tweet de moins de 2 h, confirmation forte | attend plus de monde |
+| Sortie express | comme la Référence | tout vendu à +30 % net, stop -15 %, 5 min |
+| Laisser courir | comme la Référence | mise reprise à x1,5, reste à 50 % sous le plus haut, 2 h |
+| Grands comptes | tweet de moins de 24 h d'un compte de la liste, confirmation souple | comptes suivis |
+| Comptes de projet | lien vers un compte X, pool de moins de 24 h | comptes suivis |
+| Communautés | lien vers une communauté X | comptes suivis |
+| Meute de deux | au moins 2 jetons liés au même tweet, compte ou communauté en 6 h | comptes suivis |
+
+Grands comptes : la liste est dans testeurs.js (GRANDS). Un lien peut mentir sur l'auteur : X est interrogé (oEmbed, gratuit), un faux auteur est refusé, un auteur invérifiable est noté « inconnu ».
+Limite : sans l'API payante, on ne lit pas le fil de ces comptes. On ne les voit que lorsqu'un jeton affiche leur tweet.
+
+## Décision, fixée d'avance
+Dix essais de plus. Marge par journée, z = 2,81 (5 % partagés entre dix essais). Un testeur est retenu avec 100 achats fermés, 14 jours, moyenne positive au bas de la marge, positive sans ses 3 meilleurs, et meilleure que « Sans Twitter » et « Référence » (sauf si la Référence est elle-même perdante). Il passe ensuite une confirmation sur des jours neufs. Moins de 100 achats après 30 jours : trop rare, non conclu.
+Le solde seul ne décide rien : avec dix comptes, l'un d'eux sera souvent en tête par chance.
+Changer un seuil ou la liste = nouveau testeur, compte neuf.
