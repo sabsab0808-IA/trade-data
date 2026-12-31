@@ -136,13 +136,15 @@ export class Testeurs {
 /** Seuil de Student (développement de Cornish-Fisher) : z = 2,865 donne 3,47 à 14 jours. Sans valeur sous 5 jours. */
 export const student = (z, v) => z + (z ** 3 + z) / (4 * v) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * v ** 2) + (3 * z ** 7 + 19 * z ** 5 + 17 * z ** 3 - 15 * z) / (384 * v ** 3);
 /** Bilan par testeur, marge calculée par journée (TESTEURS.md). */
-export function bilan(trades, valeur) {
+export function bilan(tous, valeur, coupures = []) {
+  // une position ouverte pendant un arrêt du robot n'a pas été surveillée : hors bilan, quel que soit son résultat
+  const coupe = t => coupures.some(c => t.t <= c.debut && t.tx >= c.fin), trades = tous.filter(t => !coupe(t));
   return TESTEURS.map(({nom, repere}) => {
     const ts = trades.filter(t => t.testeur === nom), n = ts.length, v = ts.map(t => t.net).sort((a, b) => a - b), som = x => x.reduce((a, b) => a + b, 0), J = {};
     const m = n ? som(v) / n : null;
     for (const t of ts) J[Math.floor(t.t / 86400)] = (J[Math.floor(t.t / 86400)] ?? 0) + t.net - m;
     const j = Object.keys(J).length, g = j > 4 ? student(2.865, j - 1) * Math.sqrt(j / (j - 1) * som(Object.values(J).map(x => x * x))) / n : null;
-    return {testeur: nom, repere: !!repere, solde: arr(valeur(nom), 2), achats: n, jours: j, net_moyen: m, bas: g === null ? null : m - g, haut: g === null ? null : m + g, sans_3_meilleurs: n > 3 ? som(v.slice(0, -3)) / (n - 3) : null, mise_reprise: ts.filter(t => t.mise_reprise).length,
+    return {testeur: nom, repere: !!repere, solde: arr(valeur(nom), 2), achats: n, exclus_coupure: tous.filter(t => t.testeur === nom && coupe(t)).length, jours: j, net_moyen: m, bas: g === null ? null : m - g, haut: g === null ? null : m + g, sans_3_meilleurs: n > 3 ? som(v.slice(0, -3)) / (n - 3) : null, mise_reprise: ts.filter(t => t.mise_reprise).length,
       a_juger: n >= 100 && j >= 14};
   });
 }

@@ -50,7 +50,7 @@ export class EclaireurFictif {
     if (new URL(req.url).pathname === '/veille') return new Response('ok');      // veilleur : ne lit pas l'historique
     if (new URL(req.url).pathname === '/testeurs.json') {
       const {pause, auteurs, ...t} = {...this.et, ...this.lire(this.et, 'lignes_t')};
-      return Response.json({...t, bilan: bilan(t.trades, n => this.testeurs.valeur(n)), fini: this.fini()}, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
+      return Response.json({...t, bilan: bilan(t.trades, n => this.testeurs.valeur(n), t.coupures), fini: this.fini()}, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
     }
     const {vus, groupes, pause, fiches, x, journal, relu, ...r} = this.e;
     Object.assign(r, this.lire(this.e, 'lignes'));
