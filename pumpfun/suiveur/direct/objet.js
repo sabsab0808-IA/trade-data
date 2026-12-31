@@ -3,7 +3,7 @@
 // Sans clé : nœuds publics toutes les 3 s, avec un repos qui double à chaque refus.
 import {Copieur, neuf, bilan, LISTE} from './copieur.js';
 import {prepare, historique, TROU} from '../../cloudflare/historique.js';
-const LISTES = ['trades', 'signaux'], DUREE = 30 * 86400, PAS = 3000, FILET = 60000, HELIUS = 'https://mainnet.helius-rpc.com/?api-key=', CROCHETS = 'https://api-mainnet.helius-rpc.com/v0/webhooks', ICI = 'https://robot-pumpfun-copieur.hautecasse.workers.dev/helius', NOEUDS = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
+const LISTES = ['trades', 'signaux'], DUREE = Infinity, PAS = 3000, FILET = 60000, HELIUS = 'https://mainnet.helius-rpc.com/?api-key=', CROCHETS = 'https://api-mainnet.helius-rpc.com/v0/webhooks', ICI = 'https://robot-pumpfun-copieur.hautecasse.workers.dev/helius', NOEUDS = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
 async function lis(u, o, ms) { const a = new AbortController, m = setTimeout(() => a.abort(), ms); try { const r = await fetch(u, {...o, signal: a.signal}); return [r.status, await r.text()]; } finally { clearTimeout(m); } }
 class Chaine {
   constructor(cle) { this.cle = cle; this.noeuds = cle ? [HELIUS + cle] : NOEUDS; this.etat = {}; }
