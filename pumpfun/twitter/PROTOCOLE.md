@@ -22,7 +22,7 @@ Sur 5 min : volume >= 30 SOL, au moins 100 trades, achats >= 1,3 x ventes, hauss
 Frais 1,25 % par côté sous 420 SOL de capitalisation, 1,20 % au-delà ; service 0,5 % ; glissement 1 % ; réseau 0,0005 SOL ; impact du pool. À l'achat comme à la vente, le prix d'exécution doit avoir été relevé au moins 3 s après la décision : DexScreener garde ses réponses jusqu'à 30 s, donc le retard réel est de 3 à 45 s et il est noté. Sorties regardées toutes les 10 s.
 Mise 4 €, 3 positions au plus, plus d'achat sous 28 €. Deux comptes fictifs séparés de 40 €, R15 et R20 (règles T, M, X). Tous les signaux sont notés, même hors compte. Pause de 2 h par jeton et par règle.
 ## Décision, fixée d'avance
-Marge d'erreur calculée par journée (les achats d'un même jour se ressemblent), z = 2,64 parce que trois règles et deux sorties font six essais. Un jeton acheté par T et M au même moment compte une fois dans la comparaison des sorties.
+Marge d'erreur calculée par journée (les achats d'un même jour se ressemblent), loi de Student à 14 jours, seuil de 3,11 (2,64 avant le 31/12, trop indulgent avec si peu de journées), parce que trois règles et deux sorties font six essais. Un jeton acheté par T et M au même moment compte une fois dans la comparaison des sorties.
 - R15 ou R20 : différence moyenne par achat après 100 achats T+M+X fermés sur au moins 14 jours. Si l'intervalle ne contient pas 0, le meilleur gagne. Sinon R15, qui récupère la mise plus souvent.
 - Une règle est retenue seulement avec 100 achats fermés, 14 jours, gain net moyen positif au bas de l'intervalle, positif sans ses 3 meilleurs, et meilleure que H.
 - Un pool vidé ou un jeton disparu compte comme il finit, donc souvent -100 %.
@@ -35,3 +35,4 @@ Le plafond de 30 entre capitalisation et SOL du pool limite la taille (environ 1
 - v2, 18h30, avant tout achat fermé : exécution sur prix frais seulement, contrôle du pool officiel, moins d'appels (DexScreener refusait), marge par journée, z = 2,64, 14 jours. Seuils des règles et des sorties inchangés. Relecture par le Quant.
 - v2, 18h45 : même critère de pool officiel, mais calculé au lieu d'être demandé à GeckoTerminal, qui refusait 8 appels sur 11 et faisait manquer des signaux. Aucun seuil changé.
 - 31/12, 3h : moins d'appels à DexScreener, qui refusait par vagues. Un jeton encore sur la courbe est relu toutes les 2 min et un pool sous 20 SOL toutes les 5 min, au lieu de 30 s. Aucun seuil changé ; un pool presque vide qui remonterait peut être vu jusqu'à 5 min plus tard.
+- 31/12, 3h : marge de décision par la loi de Student, plus sévère. Correction du Quant.

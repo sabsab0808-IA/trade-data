@@ -1,5 +1,5 @@
 import test from 'node:test'; import a from 'node:assert/strict';
-import {Testeurs, neuf, TESTEURS, auteur, bilan} from './testeurs.js'; import {Direct, pool_officiel} from './eclaireur.js';
+import {Testeurs, neuf, TESTEURS, auteur, bilan, student} from './testeurs.js'; import {Direct, pool_officiel} from './eclaireur.js';
 const T0 = 1798700000, A = 'DNMgZfE8MZCGqkubfEDDsxD9MXHL6Y7ed4j9P4jopump', POOL = await pool_officiel(A);
 const cot = (px = 1e-6, o = {}) => ({nom: 'AAA', pool: POOL, px, liq: 200, solusd: 60, mc: 1000, v5: 50, b5: 100, s5: 50, c5: .2, age: 600, ...o});
 const tw = (t, n = 'bob') => `https://x.com/${n}/status/${(BigInt(Math.round(t * 1000)) - 1288834974657n) << 22n}?s=20`;
@@ -57,6 +57,7 @@ test('caisse juste, un achat par pause', async () => {
   }
   const b = bilan(r.e.trades, n => r.valeur(n)); a.equal(b.length, 12); JSON.stringify(b);
 });
+test('seuils de Student', () => { for (const [z, v, t] of [[2.81, 13, 3.37], [2.81, 29, 3.04], [1.96, 13, 2.16]]) a.ok(Math.abs(student(z, v) - t) < .01); });
 test('relecture économe', () => {
   const d = new Direct({}); let t = 1000; d.now = () => t; d.relu = {A: 1100, B: 1300, Z: 2000};
   a.deepEqual(d.a_relire(['A', 'B', 'C']), ['C']); a.ok(!('Z' in d.relu)); t = 1101; a.deepEqual(d.a_relire(['A', 'B', 'C']), ['A', 'C']);

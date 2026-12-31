@@ -32,6 +32,8 @@ Grands comptes : la liste est dans testeurs.js (GRANDS). Un lien peut mentir sur
 Limite : sans l'API payante, on ne lit pas le fil de ces comptes. On ne les voit que lorsqu'un jeton affiche leur tweet.
 
 ## Décision, fixée d'avance
-Dix essais de plus. Marge par journée, z = 2,81 (5 % partagés entre dix essais). Un testeur est retenu avec 100 achats fermés, 14 jours, moyenne positive au bas de la marge, positive sans ses 3 meilleurs, et meilleure que « Sans Twitter » et « Référence » (sauf si la Référence est elle-même perdante). Il passe ensuite une confirmation sur des jours neufs. Moins de 100 achats après 30 jours : trop rare, non conclu.
+Dix essais de plus. Marge par journée, loi de Student avec (jours - 1) degrés de liberté, 5 % partagés entre dix essais : seuil de 3,37 à 14 jours, 3,04 à 30 jours. Un testeur est retenu avec 100 achats fermés, 14 jours, moyenne positive au bas de la marge, positive sans ses 3 meilleurs, et meilleure que « Sans Twitter » et « Référence » (sauf si la Référence est elle-même perdante). 
+Confirmation : un seul testeur, celui dont le bas de la marge est le plus haut, sur 14 jours neufs et 100 achats neufs. Il doit avoir une moyenne positive au bas de la marge à 95 % (seuil de 2,16 à 14 jours), positive sans ses 3 meilleurs, et meilleure que « Sans Twitter ».
+ Moins de 100 achats après 30 jours : trop rare, non conclu.
 Le solde seul ne décide rien : avec dix comptes, l'un d'eux sera souvent en tête par chance.
 Changer un seuil ou la liste = nouveau testeur, compte neuf.

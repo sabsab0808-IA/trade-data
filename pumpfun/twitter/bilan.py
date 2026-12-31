@@ -1,12 +1,15 @@
 """Bilan selon PROTOCOLE.md : python3 bilan.py etat_twitter.json"""
 import json, math, sys, time
 Z = 2.64
+def student(z, v):
+    """Seuil de Student (Cornish-Fisher) pour v degrés de liberté : z = 2,64 donne 3,11 à 14 jours."""
+    return z + (z**3 + z) / (4 * v) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * v**2) + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * v**3)
 def stat(v):
     """v : [(heure, gain)]. Rend n, moyenne, bornes et jours, avec une erreur calculée par journée."""
     n = len(v); m = sum(x for _, x in v) / n; J = {}
     for t, x in v: J.setdefault(int(t // 86400), []).append(x - m)
     g = len(J)
-    e = Z * math.sqrt(g / (g - 1) * sum(sum(x) ** 2 for x in J.values())) / n if g > 1 else math.inf
+    e = student(Z, g - 1) * math.sqrt(g / (g - 1) * sum(sum(x) ** 2 for x in J.values())) / n if g > 4 else math.inf
     return n, m, m - e, m + e, g
 def bilan(e):
     L = []; T = e['trades']
