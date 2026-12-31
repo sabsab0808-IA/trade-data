@@ -71,7 +71,7 @@ def resume(L):
     m=sum(N)/n;se=math.sqrt(sum(sum(v-m for v in d)**2 for d in J.values()))/n;W=[x for x in L if x['tem'] is not None]
     return dict(n=n,jours=len(J),jetons=len({x['p'] for x in L}),net=round(100*m,2),se=round(100*se,2),gagn=round(100*sum(v>0 for v in N)/n),sans3=round(100*sum(N[:-3])/(n-3),2) if n>3 else None,
         temoin=round(100*sum(x['tem'] for x in W)/len(W),2) if W else None,sorties={k:sum(x['m']==k for x in L) for k in ('objectif','stop','temps')})
-FEN={'decouverte':(1795046400,1796947200),'confirmation':(1796947200,1798675200-2*3600)}   # 19/11-10/12 ; 11/12-30/12
+FEN={'decouverte':(1795046400,1796947200),'confirmation':(1796947200+4*3600,1798675200-2*3600)}   # 19/11-10/12 ; 11/12-30/12
 if __name__=='__main__':
     d,mode=sys.argv[1:3];T=list(charge(d).values());print(len(T),'jetons, dont cohorte',sum(s.groupe=='cohorte' for s in T))
     if mode=='confirmation': assert len(sys.argv)==4,'une seule règle, choisie à la découverte'

@@ -36,3 +36,8 @@ Découverte, 19/11 au 10/12, 35 jetons dont 27 du groupe du 15/10. Net moyen par
 Les quatre font moins bien que le témoin, qui perd à peu près le coût d'un aller-retour (environ 4,9 %). En retirant ces coûts, aucune ne montre de gain. La confirmation (11 au 30/12) n'a pas été ouverte et reste disponible pour une autre règle.
 
 Pour information, même fenêtre, règles déjà en test et sans rien y changer (remplacante/rejeu_irk.py ; décision toutes les 5 min, ni achats/ventes ni filtre porteurs) : I -5,4 % (482 trades, témoin -4,9), R -4,8 % (67, témoin -5,2), K -7,2 % (110, témoin -4,8).
+
+## Relecture par la Contre-expertise (31/12/2026) : confirmée avec un code réécrit
+- Chez GeckoTerminal, l'ouverture d'une bougie est la clôture de la précédente : « achat à l'ouverture suivante » veut dire sans retard, ce qui est plutôt flatteur. Acheter 5 min plus tard donne -5,4 à -6,9 %, et aucune règle n'est retenue non plus.
+- Avant tout coût, A, B, C, D, I et K sont déjà négatives (-0,2 à -2,3 %). R est à +0,5 % sur 67 trades, dans la marge d'erreur.
+- Les sorties de la découverte lisent jusqu'à 4 h du 11/12. Avant toute ouverture, la confirmation est donc décalée : elle commence le 11/12 à 4 h UTC.
