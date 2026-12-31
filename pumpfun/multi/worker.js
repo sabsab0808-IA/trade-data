@@ -223,6 +223,12 @@ const G = 'https://api.geckoterminal.com/api/v2/networks/solana/';
 const PAGES = [1, 2, 3, 4, 5, 6, 7].map(i => `dexes/pumpswap/pools?sort=h24_volume_usd_desc&page=${i}`).concat([1, 2, 3].map(i => `trending_pools?page=${i}`));
 const RECH = ['search?q=pumpswap', 'search?q=pump%20SOL', 'search?q=pumpfun'];
 const AGES = new WeakMap();
+/** fetch limité à 12 s ; le minuteur est arrêté après lecture, sinon il garde l'objet Cloudflare éveillé (et compté) jusqu'à son terme */
+async function lisG(u, o) {
+  const a = new AbortController(), m = setTimeout(() => a.abort(), 12000);
+  try { const r = await fetch(u, {...o, signal: a.signal}), b = await r.text(); return new Response(b || null, {status: r.status, headers: r.headers}); }
+  finally { clearTimeout(m); }
+}
 class Direct {
   constructor(e) { this.e = e; e.journal ??= []; e.reseau ??= {}; }
   now() { return Date.now() / 1000; }
@@ -230,7 +236,7 @@ class Direct {
   note(ou, x) { this.e.journal.push([Math.round(this.now()), ou, String(x?.message ?? x).slice(0, 120)]); this.e.journal = this.e.journal.slice(-40); }
   async lire(u) {
     const h = new URL(u).hostname, c = this.e.reseau[h] ??= [0, 0]; c[0]++;         // [appels, refus]
-    const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json'}, signal: AbortSignal.timeout(12000)});
+    const r = await lisG(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json'}});
     if (!r.ok) { c[1]++; await r.body?.cancel(); throw Object.assign(Error('HTTP ' + r.status + ' ' + h), {code: r.status}); }
     const j = await r.json();
     if (j && typeof j === 'object') AGES.set(j, +(r.headers.get('Age') ?? (r.headers.get('cf-cache-status') === 'HIT' ? 30 : 0)));          // âge de la réponse gardée en cache par le site
