@@ -60,7 +60,11 @@ const robot = env => env.ROBOT.get(env.ROBOT.idFromName('compte'), {locationHint
 export default {
   async fetch(req, env) {
     const u = new URL(req.url).pathname;
-    if (req.method === 'POST' && u === '/helius') return env.HELIUS_SECRET && req.headers.get('Authorization') === env.HELIUS_SECRET ? robot(env).fetch(req) : new Response('Refusé', {status: 403});
+    if (req.method === 'POST' && u === '/helius' && env.HELIUS_SECRET) {
+      if (req.headers.get('Authorization') !== env.HELIUS_SECRET) return new Response('Refusé', {status: 403});
+      const corps = await req.text(); if (corps.length > 1e6) return new Response('Trop gros', {status: 413});
+      return robot(env).fetch('https://robot/helius', {method: 'POST', body: corps});
+    }
     return req.method === 'GET' && ['/etat.json', '/sante'].includes(u) ? robot(env).fetch(req) : new Response('Introuvable', {status: 404});
   },
   async scheduled(_, env) { await (await robot(env).fetch('https://robot/sante')).text(); },
