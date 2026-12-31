@@ -217,11 +217,15 @@ export class Direct {
   note(ou, x) { this.e.journal.push([Math.round(this.now()), ou, String(x?.message ?? x).slice(0, 120)]); this.e.journal = this.e.journal.slice(-40); }
   async get(u, h = {}) {
     const c = this.e.reseau[new URL(u).hostname.split('.').at(-2)] ??= [0, 0]; c[0]++;      // [appels, refus]
-    const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json', ...h}, signal: AbortSignal.timeout(10000)});
-    if (!r.ok) { c[1]++; await r.body?.cancel(); throw new Error('HTTP ' + r.status); }
-    const age = +(r.headers.get('Age') ?? 0), j = await r.json();
-    if (Array.isArray(j)) j.lu = this.now() - age;         // heure réelle du relevé, propre à chaque réponse
-    return j;
+    // pas de AbortSignal.timeout : son minuteur garde l'objet Cloudflare éveillé, donc compté, même après la réponse
+    const coupe = new AbortController(), minuteur = setTimeout(() => coupe.abort(), 10000);
+    try {
+      const r = await fetch(u, {headers: {'User-Agent': 'paper-trading-client', Accept: 'application/json', ...h}, signal: coupe.signal});
+      if (!r.ok) { c[1]++; await r.body?.cancel(); throw new Error('HTTP ' + r.status); }
+      const age = +(r.headers.get('Age') ?? 0), j = await r.json();
+      if (Array.isArray(j)) j.lu = this.now() - age;         // heure réelle du relevé, propre à chaque réponse
+      return j;
+    } finally { clearTimeout(minuteur); }
   }
   async essaie(nom, u, h) { try { return await this.get(u, h); } catch (x) { this.note(nom, x); return null; } }
   async eur() { return (await this.get('https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X?range=1d&interval=1d')).chart.result[0].meta.regularMarketPrice; }
