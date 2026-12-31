@@ -5,7 +5,7 @@ const SOL = 'So11111111111111111111111111111111111111112', J = 86400;
 const CFG = {depart: 40, mise: 8, plancher: 28, places: {courte: 2, K: 1}, service: .005, glissement: .01, reseau_sol: .0005, retard: 3, attente: 60, pas: 10, scan: 60, pause: 3600,
   age_j: 30, mc: 9820, liq: 300, v24: 500, porteurs: 1000, top10: [3, 50], createur: 5};
 const SORTIES = {I: [.20, -.10, 3600], R: [.20, -.10, 3600], K: [null, -.15, 14400]};
-const DUREE = 30 * J;                  // le robot s'arrête seul après 30 jours
+const DUREE = Infinity;                // demande de Saber (31/12/2026) : tourner sans date de fin
 const REGION = 'oc';
 const PALIERS = [[98240, .003], [49120, .0055], [19650, .0085], [9820, .0095], [4420, .01], [2460, .011], [1470, .0115], [420, .012], [0, .0125]];
 const FRAIS = CFG.retard - .5;          // l'âge donné par le site est arrondi à la seconde : prix publié au moins 2,5 s après la décision
