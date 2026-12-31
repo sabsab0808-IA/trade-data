@@ -38,20 +38,25 @@ export class Robot {
     try { return await this.src.prix(mints); }
     catch (x) { this.e.erreurs++; this.src.note('prix', x); return null; }
   }
-  /** Prix servis à un ordre décidé à t0. Attend au plus 45 s un relevé postérieur ; rend ce qu'il a. */
-  async execute(mints, t0) {
+  /** Ordre décidé à t0. En direct, il est mis en attente et le robot se rendort : attendre éveillé épuise l'hébergement gratuit. */
+  async execute(a) {
+    if (this.src.patient) { this.e.attente = {...a, bons: {}}; return; }
     await this.src.sleep(CFG.retard);                    // le retard d'un vrai ordre
-    if (!this.src.patient) return this.maj(mints);
-    const bons = {};
-    for (;;) {
-      for (const [m, q] of Object.entries(await this.maj(mints.filter(m => !(m in bons))) ?? {})) if (q.ts >= t0 + CFG.retard - .5) bons[m] = q;    // l'âge est donné à la seconde près
-      if (mints.every(m => m in bons) || this.src.now() - t0 > 40) return bons;
-      await this.src.sleep(5);
-    }
+    this.sert(a, await this.maj(a.mints));
   }
+  /** Un relevé pour l'ordre en attente. Vrai quand il est servi, ou abandonné après 40 s. */
+  async sonde() {
+    const a = this.e.attente;
+    for (const [m, q] of Object.entries(await this.maj(a.mints.filter(m => !(m in a.bons))) ?? {})) if (q.ts >= a.t0 + CFG.retard - .5) a.bons[m] = q;    // l'âge est donné à la seconde près
+    if (!a.mints.every(m => m in a.bons) && this.src.now() - a.t0 <= 40) return false;
+    delete this.e.attente;
+    this.sert(a, a.bons);
+    return true;
+  }
+  sert(a, r) { if (a.quoi === 'achat') this.achete(a, r ?? {}); else if (r) this.vend(a, r); }
   async scan() {
     const e = this.e, m = await this.src.decouvre();
-    let r = m.length ? await this.maj(m) : {};
+    const r = m.length ? await this.maj(m) : {};
     e.scans++;
     const cand = [];
     for (const [a, q] of Object.entries(r ?? {}))
@@ -61,8 +66,11 @@ export class Robot {
     if (!cand.length) return;
     e.candidats += cand.length;
     const t0 = this.src.now();
-    r = await this.execute([...new Set(cand.map(c => c[0]))], t0) ?? {};
-    for (const [a, strat, vu] of cand) {
+    await this.execute({quoi: 'achat', liste: cand, mints: [...new Set(cand.map(c => c[0]))], t0});
+  }
+  achete({liste, t0}, r) {
+    const e = this.e;
+    for (const [a, strat, vu] of liste) {
       const q = r[a];
       if (!q || q.liq < 50) continue;
       const now = this.src.now(), c = strat === CFG.compte && e.cash >= CFG.mise && this.valeur() > CFG.plancher
@@ -76,7 +84,7 @@ export class Robot {
   async sorties() {
     const e = this.e;
     if (!e.pos.length) return;
-    let r = await this.maj([...new Set(e.pos.map(p => p.mint))]);
+    const r = await this.maj([...new Set(e.pos.map(p => p.mint))]);
     if (!r) return;
     const now = this.src.now(), fin = [];
     for (const p of e.pos) {
@@ -92,9 +100,11 @@ export class Robot {
     }
     if (!fin.length) return;
     for (const [p, why] of fin) { p.fin = why; p.tf ??= now; }
-    r = await this.execute([...new Set(fin.map(f => f[0].mint))], now);
-    if (!r) return;
-    for (const [p, why] of fin) {
+    await this.execute({quoi: 'vente', liste: fin.map(([p, why]) => [e.pos.indexOf(p), why]), mints: [...new Set(fin.map(f => f[0].mint))], t0: now});
+  }
+  vend({liste}, r) {
+    const e = this.e;                                    // les positions ne bougent pas pendant l'attente : leur rang suffit
+    for (const [p, why] of liste.map(([i, why]) => [e.pos[i], why])) {
       const q = r[p.mint];
       if (!q && why !== 'disparu') continue;
       const v = q ? vente(q, p.k) * this.euro(q) : 0;
@@ -106,14 +116,32 @@ export class Robot {
   /** Un passage : scan chaque minute, sorties toutes les 10 s. */
   async pas() {
     const e = this.e, t = this.src.now();
+    if (e.attente) {
+      const achat = e.attente.quoi === 'achat', servi = await this.sonde();
+      e.maj = this.src.now();
+      if (!servi) return;
+      if (achat) { e.courbe.push([Math.round(e.maj), arr(this.valeur(), 3)]); await this.sorties(); }
+      return this.finit();
+    }
+    e.t_pas = t;
     if (t >= (e.prochain ?? 0)) {
       if (t - (e.eur_t ?? 0) > 3600) try { e.eurusd = await this.src.eur(); e.eur_t = t; } catch (x) { this.src.note('eur', x); }
       e.prochain = t + CFG.pas_scan;
       if (e.eurusd) await this.scan();
+      if (e.attente) return this.finit();                // la suite du passage vient après l'ordre
       e.courbe.push([Math.round(this.src.now()), arr(this.valeur(), 3)]);
     } else await this.src.rattrape?.();
     await this.sorties();
-    e.maj = this.src.now();
+    this.finit();
+  }
+  /** Secondes avant le prochain réveil. */
+  delai() {
+    const e = this.e, t = this.src.now();
+    if (e.attente) return t < e.attente.t0 + CFG.retard ? e.attente.t0 + CFG.retard - t : 5;
+    return Math.max(.5, (e.t_pas ?? t) + CFG.pas_sortie - t);
+  }
+  finit() {
+    const e = this.e; e.maj = this.src.now();
     for (const [k, v] of Object.entries(e.pause)) if (v <= e.maj) delete e.pause[k];
   }
 }
@@ -205,9 +233,9 @@ export class RobotFictif {
   async reveil() { if (!this.fini() && await this.ctx.storage.getAlarm() === null && !this.occupe) await this.ctx.storage.setAlarm(Date.now() + 100); }
   async alarm() {
     if (this.mort || this.fini()) return;
-    const t = Date.now(); this.occupe = true;
+    this.occupe = true;
     try { await this.robot.pas(); } catch (x) { this.e.erreurs++; this.robot.src.note('passage', x); }
-    try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, t + CFG.pas_sortie * 1000)); }
+    try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Date.now() + this.robot.delai() * 1000); }
   }
   async fetch(req) {
     const u = new URL(req.url);
@@ -215,10 +243,10 @@ export class RobotFictif {
     await this.reveil();
     const h = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8'};
     if (u.pathname === '/sante') {
-      const {vus, pause, pos, trades, courbe, config, ...r} = this.e;
+      const {vus, pause, pos, trades, courbe, config, attente, ...r} = this.e;
       return Response.json({...r, suivis: Object.keys(vus ?? {}).length, positions: pos.length, trades: this.sql.exec('SELECT count(*) n FROM trades').one().n, fini: this.fini()}, {headers: h});
     }
-    const {vus, pause, journal, ...r} = this.e;
+    const {vus, pause, journal, attente, ...r} = this.e;
     r.trades = [...this.sql.exec('SELECT j FROM trades ORDER BY id')].map(x => JSON.parse(x.j)).concat(this.e.trades);
     r.courbe = [...this.sql.exec('SELECT t,v FROM (SELECT t,v FROM courbe ORDER BY t DESC LIMIT 3000) ORDER BY t')].map(x => [x.t, x.v]).concat(this.e.courbe);
     return new Response(JSON.stringify(r), {headers: h});
