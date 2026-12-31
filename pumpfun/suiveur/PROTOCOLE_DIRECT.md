@@ -34,3 +34,4 @@ Saber veut un copieur : il tourne en fictif avec les wallets les plus proches de
 
 ### Lecture de la chaîne (31/12/2026, avant tout trade)
 Les deux nœuds Solana publics refusent les appels du robot depuis Cloudflare (403 et 429). Le copieur attend donc une clé Helius gratuite : Helius pousse alors chaque échange dès sa confirmation, sans lecture toutes les 3 s. Aucune règle d'achat ou de vente ne change.
+Le plancher de 28 € regarde la valeur du compte (argent libre + positions), pour que les 3 places servent. SOL compté au cours fixe de 59 €. Corrigé avant tout trade.

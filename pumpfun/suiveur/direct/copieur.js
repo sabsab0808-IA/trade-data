@@ -121,7 +121,7 @@ export class Copieur {
       const s = {t: now, w: a.w, mint: o.mint, sol: o.sol, retard, sig: a.sig};
       const r = lu?.r, motif = !r ? 'prix illisible' : !(retard.s <= CFG.tard) ? 'trop tard' : mc(r) < CFG.min_mc ? 'trop petit' : null;
       e.signaux.push({...s, motif}); if (motif) { if (motif === 'trop tard') e.compteurs.trop_tard++; return; }
-      const c = this.compte(a.w), compte = c >= CFG.plancher && e.pos.filter(x => x.w === a.w && x.compte).length < CFG.places;
+      const c = this.compte(a.w), compte = this.valeur(a.w) >= CFG.plancher && c >= CFG.mise && e.pos.filter(x => x.w === a.w && x.compte).length < CFG.places;
       const k = achat(r, CFG.mise / CFG.sol_eur); if (compte) e.comptes[a.w] = c - CFG.mise;
       e.pos.push({w: a.w, mint: o.mint, pool: o.pool, comptes: o.comptes, dec: o.dec, t0: now, bt: a.bt, k, compte, achete: o.dk, vendu: 0, px0: r.q / r.b, mc0: mc(r), px_lui: o.sol / Math.abs(o.dk), retard, val: vente(r, k) * CFG.sol_eur});
     } else if (p) {

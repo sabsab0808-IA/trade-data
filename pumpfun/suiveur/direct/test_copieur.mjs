@@ -45,5 +45,7 @@ const avant = appels, t = tx('w1', 1000, 2, {brut: true}); await c.pousse([t]); 
 T += 86401; await c.surveille(); assert.equal(e.pos.length, 0); assert.equal(e.trades.at(-1).sortie.motif, '24 h');
 // plancher et places
 e.comptes[W] = 20; ajoute('x1', 1000, 2); await c.pas(); assert.equal(e.pos[0].compte, false); assert.equal(e.comptes[W], 20);
+e.pos = [40, 32, 24].slice(1).map((_, i) => ({w: W, mint: 'm' + i, compte: true, val: 7.6})); e.comptes[W] = 24; ajoute('x2', 1000, 2); await c.pas();   // 3e place utilisable : la valeur compte, pas l'argent libre
+assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, true); assert.equal(e.comptes[W], 16); e.pos = [];
 JSON.parse(JSON.stringify(e)); assert.equal(bilan([]).copies, 0); assert.equal(bilan(e.trades).copies, e.trades.length); assert.ok(e.titulaires.includes(W));
 console.log('OK', e.trades.length, 'copies, aller-retour', ar.toFixed(4));
