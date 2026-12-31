@@ -38,3 +38,15 @@ On garde la combinaison avec le plus de réussites parmi celles d'au moins 200 s
 
 ## Résultat du second passage et choix (écrit avant la vérification)
 Une erreur sur la sortie S5 (valeur lue hors du tableau) a été corrigée et S5 recalculée ; les autres n'étaient pas touchées. Trois combinaisons à égalité, 4,4 % de réussites : jeune + 120 SOL + hausse + S5, jeune + 400 SOL + hausse + S2, jeune + 400 SOL + hausse + S4. L'égalité n'était pas prévue : je prends celle qui perd le moins par trade, **jeune + 400 SOL + hausse + S2, mise 100 %** (x3 ou -40 %, 6 h au plus).
+
+## Vérification (31/12/2026, une seule fois), 14/09 au 04/10
+Sur 6 000 tentatives simulées : **3,5 % atteignent 250 euros, 96,5 % perdent tout**, en 1,7 trade et 2 h 25 environ (médiane). Par semaine : 1,0 %, 5,0 % et 4,6 %. Perte moyenne : 43 % de la mise par trade ; il reste 9,30 euros en moyenne sur 40. Il faudrait donc environ 29 tentatives, soit 1 150 euros engagés, pour une réussite à 250.
+Limites : les tentatives simulées se partagent 1 487 signaux et ne sont pas indépendantes ; le pool est estimé à partir du prix ; les données ont déjà servi à d'autres rejeux.
+
+## Règle installée, version 1
+Achète un jeton dont le pool officiel a de 15 min à 24 h et au moins 400 SOL, en hausse de 5 à 60 % sur 5 min, avec au moins 50 SOL échangés et 1,1 fois plus d'achats que de ventes ; le plus échangé d'abord. Mise : tout le compte. Vente à x3, à -40 %, après 6 h, ou dès que le compte vaudrait 250 euros nets. Ordre exécuté à un prix relevé au moins 2,5 s après la décision, abandonné après 45 s à l'achat. Pas deux fois le même jeton en 2 h.
+Une tentative touchée par un arrêt du robot est montrée mais pas comptée.
+
+## Fichiers
+agressif.js (robot), test_agressif.mjs, objet.patch (à appliquer sur pumpfun/cloudflare/eclaireur_objet.js, commit 9d0b5ef de claude/project-thread-s5ru5v), simule.py, simule2.py, test_simule.py. Lecture : /agressif.json.
+Assemblage contrôlé avec 9d0b5ef et 0d661c3 : esbuild --bundle --minify --charset=utf8 --format=esm, 25 353 octets, sha256 37daa8f9b862805f7e156ad6b1424fa6bb8ec27c102a097a7e0672e2defdba61.

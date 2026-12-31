@@ -2,10 +2,10 @@
 // Vit dans l'objet de l'Éclaireur et relit sa dernière recherche : pas de recherche en plus, un appel de prix par passage seulement quand une position est ouverte.
 import {achat, vente, pool_officiel} from '../twitter/eclaireur.js';
 /** Réglage choisi sur l'historique (PROTOCOLE.md, résultat). */
-export const CFG = {version: 1, depart: 40, but: 250, fin: 5, mise: 1, v5: 50, cible: 2, stop: .7, duree: 7200, suiveur: null, frais_apres: 2.5, attente_max: 45, pause: 7200};
+export const CFG = {version: 1, depart: 40, but: 250, fin: 5, mise: 1, v5: 50, liq: 400, cible: 3, stop: .6, duree: 21600, suiveur: null, frais_apres: 2.5, attente_max: 45, pause: 7200};
 const arr = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
 export const neuf = now => ({fictif: true, config: CFG, debut: now, tentative: 1, t0: now, solde: CFG.depart, valeur: CFG.depart, nt: 0, reussies: 0, ratees: 0, pos: [], ordre: null, pause: {}, trades: [], tentatives: []});
-export const entree = (m, q, C = CFG) => m.endsWith('pump') && q.age >= 900 && q.age <= 86400 && q.liq >= 120 && q.mc / q.liq <= 30 && q.v5 >= C.v5 && q.c5 >= .05 && q.c5 <= .6 && q.b5 >= 1.1 * q.s5;
+export const entree = (m, q, C = CFG) => m.endsWith('pump') && q.age >= 900 && q.age <= 86400 && q.liq >= C.liq && q.v5 >= C.v5 && q.c5 >= .05 && q.c5 <= .6 && q.b5 >= 1.1 * q.s5;
 export class Agressif {
   constructor(src, etat, robot, C = CFG) { this.src = src; this.e = etat; this.robot = robot; this.C = C; }
   euro(q) { return q.solusd / this.robot.e.eurusd; }
@@ -32,7 +32,7 @@ export class Agressif {
     const e = this.e, o = e.ordre, now = this.src.now();
     if (!q || q.lu < o.t0 + this.C.frais_apres || now - o.t0 > this.C.attente_max) return;
     e.ordre = null;
-    if (q.liq < 120) return;
+    if (q.liq < this.C.liq) return;
     const mise = Math.max(e.solde * this.C.mise, Math.min(e.solde, 4)), k = achat(q, mise / this.euro(q));
     e.solde -= mise; e.nt++;
     e.pos = [{mint: o.mint, nom: q.nom, t: now, px: q.px, haut: q.px, mise, k, val: vente(q, k) * this.euro(q), der: now, libre: false, ordre: null, retard: arr(q.lu - o.t0, 1), liq: arr(q.liq, 1), mc: arr(q.mc, 1)}];

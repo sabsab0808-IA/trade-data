@@ -1,5 +1,5 @@
 # Installer sur Cloudflare
-- worker.js : source lisible. worker.min.js : la même, réduite avec esbuild (`--minify --charset=utf8 --format=esm`), 14771 octets, sha256 2de50913d55f043a6eebd0c4e0dc42b21612215f69704c43719292534335b3ad. Les deux passent test_parite.py.
+- worker.js : source lisible. worker.min.js : la même, réduite avec esbuild (`--minify --charset=utf8 --format=esm`), 14766 octets, sha256 cc6012c8ba262cf88ddcc4e9fb338beae4eef5daff125b0e7ab555bf7347ff02. Les deux passent test_parite.py.
 - Worker à part. Durable Object SQLite : classe `RobotMulti` (new_sqlite_classes), liaison `ROBOT`. Un cron `* * * * *` sert de veilleur et le démarre.
 - Région : constante `REGION` ("oc" déjà réglée dans la version réduite). La changer ne change pas les règles, mais à faire avant le premier trade.
 - Lecture : `/etat.json` (compte, trades, bilan par règle), `/sante` (jetons autorisés, refus réseau, journal).
