@@ -14,7 +14,7 @@ Un ordre décidé à un passage est exécuté au passage suivant (10 s), seuleme
 - Référence : tweet de moins de 2 h, confirmation et sortie normales.
 - Sans Twitter : aucun lien X, pool de moins de 24 h, confirmation et sortie normales.
 
-## Onze testeurs, une idée chacun
+## Douze testeurs, une idée chacun
 | Testeur | Achète | Ce qui change |
 |---|---|---|
 | Tweet éclair | tweet de moins de 30 min | fraîcheur |
@@ -28,13 +28,22 @@ Un ordre décidé à un passage est exécuté au passage suivant (10 s), seuleme
 | Communautés | lien vers une communauté X | comptes suivis |
 | Meute de deux | au moins 2 jetons liés au même tweet, compte ou communauté en 6 h | comptes suivis |
 | Bande d’Orangie (ajouté le 31/12 vers 3h30) | comme Grands comptes, avec sa propre liste : orangie, cupseyy, kimchi1x, cookerflips, shockedjs, yogurt_eth | comptes suivis |
+| Éclaireur rapide (ajouté le 31/12 vers 15h30) | voir plus bas | plus de trades, sorties plus tôt |
+
+### Éclaireur rapide (demande de Saber : plus de trades, fermés plus tôt)
+- Achète : tout jeton qui affiche un lien X (tweet, compte ou communauté), sans limite d'âge, avec au moins 120 SOL dans le pool. Sur 5 min : 5 SOL et 20 trades, achats >= 1,1 x ventes, hausse de 0 à 100 %.
+- 5 positions au plus, pas deux fois le même jeton à la fois, rachat permis 30 min après la décision précédente.
+- Vend tout, à la première de ces conditions : +20 % net de frais ; -12 % sur le prix ; après 1 min, ventes plus nombreuses que les achats sur 5 min (« essoufflé ») ; 10 min.
+- Repère de plus, hors essais : Rapide sans Twitter, mêmes règles sur les jetons sans lien X.
+- Écrit après avoir lu 12 h des autres testeurs (50 achats fermés). Ce qui a compté : les pools de moins de 120 SOL perdaient 23 % par achat (23 achats) contre 0,5 à 2 % au-dessus (27 achats) ; environ un achat sur trois montait de 30 % ou plus. Petit échantillon, à confirmer.
+- Un gain de 20 % net demande environ 27 % de hausse, à cause des frais et du glissement. Avec une perte de même taille, il faut gagner environ une fois sur deux.
 
 Grands comptes : la liste est dans testeurs.js (GRANDS). Un lien peut mentir sur l'auteur : X est interrogé (oEmbed, gratuit), un faux auteur est refusé, un auteur invérifiable est noté « inconnu ».
 Limite : sans l'API payante, on ne lit pas le fil de ces comptes. On ne les voit que lorsqu'un jeton affiche leur tweet.
 
 ## Décision, fixée d'avance
-Onze essais de plus (dix au départ, onze depuis l'ajout de Bande d’Orangie, demandé par Saber et écrit avant sa mise en ligne). Marge par journée, loi de Student avec (jours - 1) degrés de liberté, 5 % partagés entre onze essais : seuil de 3,42 à 14 jours, 3,08 à 30 jours. Le seuil monte pour tous. Un testeur est retenu avec 100 achats fermés, 14 jours, moyenne positive au bas de la marge, positive sans ses 3 meilleurs, et meilleure que « Sans Twitter » et « Référence » (sauf si la Référence est elle-même perdante). 
+Douze essais de plus (dix au départ, puis Bande d’Orangie et Éclaireur rapide, demandés par Saber et écrits avant leur mise en ligne). Marge par journée, loi de Student avec (jours - 1) degrés de liberté, 5 % partagés entre douze essais : seuil de 3,47 à 14 jours, 3,11 à 30 jours. Le seuil monte pour tous. Un testeur est retenu avec 100 achats fermés, 14 jours, moyenne positive au bas de la marge, positive sans ses 3 meilleurs, et meilleure que « Sans Twitter » et « Référence » (pour Éclaireur rapide : que « Rapide sans Twitter ») (sauf si la Référence est elle-même perdante). 
 Confirmation : un seul testeur, celui dont le bas de la marge est le plus haut, sur 14 jours neufs et 100 achats neufs. Il doit avoir une moyenne positive au bas de la marge à 95 % (seuil de 2,16 à 14 jours), positive sans ses 3 meilleurs, et meilleure que « Sans Twitter ».
  Moins de 100 achats après 30 jours : trop rare, non conclu.
-Le solde seul ne décide rien : avec onze comptes, l'un d'eux sera souvent en tête par chance.
+Le solde seul ne décide rien : avec douze comptes, l'un d'eux sera souvent en tête par chance.
 Changer un seuil ou la liste = nouveau testeur, compte neuf.
