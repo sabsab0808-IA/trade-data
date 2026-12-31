@@ -22,3 +22,17 @@ Témoin : moyenne de tous les autres jetons autorisés achetés au même instant
 2. Confirmation, 11/12 au 30/12, regardée une seule fois et pour elle seule : il faut au moins 30 trades, une moyenne nette positive, positive sans les 3 meilleurs, supérieure au témoin, et positive sur le groupe du 15/10 seul s'il a au moins 15 trades.
 3. Si elle passe, elle part en test fictif en direct. Ce n'est pas une preuve : l'examen reste 100 trades et 14 jours.
 Aucun seuil n'est retouché après lecture.
+
+## Résultat (31/12/2026) : aucune règle retenue
+Découverte, 19/11 au 10/12, 35 jetons dont 27 du groupe du 15/10. Net moyen par trade, erreur type par journée :
+
+| Règle | Trades | Net | Erreur type | Témoin | Gagnants |
+| --- | --- | --- | --- | --- | --- |
+| A Second souffle | 170 | -6,2 % | 0,4 | -5,1 % | 15 % |
+| B Rebond confirmé | 114 | -6,9 % | 0,8 | -4,9 % | 18 % |
+| C Ressort | 359 | -5,2 % | 0,3 | -5,0 % | 6 % |
+| D Meneur | 402 | -6,6 % | 0,3 | -4,9 % | 11 % |
+
+Les quatre font moins bien que le témoin, qui perd à peu près le coût d'un aller-retour (environ 4,9 %). En retirant ces coûts, aucune ne montre de gain. La confirmation (11 au 30/12) n'a pas été ouverte et reste disponible pour une autre règle.
+
+Pour information, même fenêtre, règles déjà en test et sans rien y changer (remplacante/rejeu_irk.py ; décision toutes les 5 min, ni achats/ventes ni filtre porteurs) : I -5,4 % (482 trades, témoin -4,9), R -4,8 % (67, témoin -5,2), K -7,2 % (110, témoin -4,8).
