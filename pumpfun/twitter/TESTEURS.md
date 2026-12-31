@@ -47,3 +47,4 @@ Confirmation : un seul testeur, celui dont le bas de la marge est le plus haut, 
  Moins de 100 achats après 30 jours : trop rare, non conclu.
 Le solde seul ne décide rien : avec douze comptes, l'un d'eux sera souvent en tête par chance.
 Changer un seuil ou la liste = nouveau testeur, compte neuf.
+Les positions ouvertes pendant un arrêt du robot sont écartées, gagnantes ou perdantes : écrit le 31/12 à 19h30, pendant le premier arrêt, avant de connaître leur sortie. Le solde du compte les garde.

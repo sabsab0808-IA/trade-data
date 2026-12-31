@@ -12,7 +12,8 @@ def stat(v):
     e = student(Z, g - 1) * math.sqrt(g / (g - 1) * sum(sum(x) ** 2 for x in J.values())) / n if g > 4 else math.inf
     return n, m, m - e, m + e, g
 def bilan(e):
-    L = []; T = e['trades']
+    L = []; T = [t for t in e['trades'] if not any(t['t'] <= c['debut'] and t['tx'] >= c['fin'] for c in e.get('coupures', []))]      # positions sans surveillance pendant un arrêt
+    if len(T) < len(e['trades']): L.append(f"{len(e['trades']) - len(T)} ventes écartées, ouvertes pendant un arrêt du robot")
     for r in 'TMXH':
         for so in ('R15', 'R20'):
             ts = [t for t in T if t['regle'] == r and t['sortie'] == so]

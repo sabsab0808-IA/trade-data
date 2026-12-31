@@ -82,6 +82,10 @@ test('recherche : un lot refusé ne perd pas les autres', async () => {
   globalThis.fetch = async u => String(u).includes('m45') ? new Response('', {status: 429}) : Response.json([]);
   try { a.deepEqual(await d.prix(ms, true), [{}, {}]); a.ok(d.e.relu.m1 && !d.e.relu.m45); a.equal(await d.prix(ms), null); a.equal(await d.prix(ms.slice(30), true), null); } finally { globalThis.fetch = vrai; }
 });
+test('bilan : positions ouvertes pendant une coupure écartées', () => {
+  const t = (t, tx, net) => ({testeur: 'Référence', t, tx, net}), T = [t(10, 90, 5), t(10, 40, .1), t(95, 99, .3), t(50, 90, -1)], c = [{debut: 50, fin: 90}];
+  const b = bilan(T, () => 40, c)[0]; a.equal(b.achats, 2); a.equal(b.exclus_coupure, 2); a.ok(Math.abs(b.net_moyen - .2) < 1e-9); a.equal(bilan(T, () => 40)[0].achats, 4);
+});
 test('seuils de Student', () => { for (const [z, v, t] of [[2.865, 13, 3.46], [2.865, 29, 3.11], [1.96, 13, 2.16]]) a.ok(Math.abs(student(z, v) - t) < .01); });
 test('relecture économe', () => {
   const d = new Direct({}); let t = 1000; d.now = () => t; d.e.relu = {A: 1100, B: 1300, Z: 2000};

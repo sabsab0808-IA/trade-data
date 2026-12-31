@@ -3,13 +3,14 @@
 // Les règles viennent de pumpfun/twitter/eclaireur.js, branche claude/project-thread-xwhkd1. Réduire avec esbuild --bundle.
 import {Eclaireur, Direct, neuf} from '../twitter/eclaireur.js';
 import {Testeurs, bilan, neuf as neufTesteurs} from '../twitter/testeurs.js';
+import {prepare, historique, coupure} from './historique.js';
 const DUREE = 7 * 86400, LISTES = ['trades', 'signaux', 'courbe'];
 export class EclaireurFictif {
   constructor(ctx, env) {
     this.ctx = ctx; const s = this.sql = ctx.storage.sql;
     s.exec('CREATE TABLE IF NOT EXISTS etat(id INTEGER PRIMARY KEY, j TEXT)');
     s.exec('CREATE TABLE IF NOT EXISTS lignes(id INTEGER PRIMARY KEY, l TEXT, j TEXT)');
-    s.exec('CREATE TABLE IF NOT EXISTS lignes_t(id INTEGER PRIMARY KEY, l TEXT, j TEXT)');
+    s.exec('CREATE TABLE IF NOT EXISTS lignes_t(id INTEGER PRIMARY KEY, l TEXT, j TEXT)'); prepare(s);
     const l = [...s.exec('SELECT j FROM etat WHERE id=1')];
     this.e = l.length ? JSON.parse(l[0].j) : neuf(Date.now() / 1000);
     for (const n of LISTES) this.e[n] = [];              // seulement les nouveaux, écrits à chaque passage
@@ -29,20 +30,27 @@ export class EclaireurFictif {
     });
     for (const e of [this.e, this.et]) for (const n of LISTES) e[n].length = 0;
   }
-  lire(e, table) { return Object.fromEntries(LISTES.map(n => [n, [...this.sql.exec(`SELECT j FROM ${table} WHERE l=? ORDER BY id`, n)].map(y => JSON.parse(y.j)).concat(e[n])])); }
+  lire(e, table) {
+    const r = Object.fromEntries(LISTES.map(n => [n, []]));
+    for (const [n, x] of historique(this.sql, table, 'id', 'id,l,j', y => [y.l, JSON.parse(y.j)])) r[n].push(x);
+    for (const n of LISTES) r[n].push(...e[n]);
+    return r;
+  }
   fini() { return Date.now() / 1000 - this.e.debut > DUREE; }
   async alarm() {
     if (this.fini()) return;
     const t = Date.now(); this.occupe = true;
+    for (const e of [this.e, this.et]) coupure(e, t / 1000);
     try { await this.robot.pas(); } catch (x) { this.src.note('passage', x); }
     try { await this.testeurs.pas(); } catch (x) { this.src.note('testeurs', x); }
     try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, t + 10000)); }
   }
   async fetch(req) {
     if (!this.fini() && !this.occupe && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 100);
+    if (new URL(req.url).pathname === '/veille') return new Response('ok');      // veilleur : ne lit pas l'historique
     if (new URL(req.url).pathname === '/testeurs.json') {
       const {pause, auteurs, ...t} = {...this.et, ...this.lire(this.et, 'lignes_t')};
-      return Response.json({...t, bilan: bilan(t.trades, n => this.testeurs.valeur(n)), fini: this.fini()}, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
+      return Response.json({...t, bilan: bilan(t.trades, n => this.testeurs.valeur(n), t.coupures), fini: this.fini()}, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
     }
     const {vus, groupes, pause, fiches, x, journal, relu, ...r} = this.e;
     Object.assign(r, this.lire(this.e, 'lignes'));
@@ -57,5 +65,5 @@ export default {
     if (req.method !== 'GET' || !['/etat.json', '/sante', '/testeurs.json'].includes(new URL(req.url).pathname)) return new Response('Introuvable', {status: 404});
     return robot(env).fetch(req);
   },
-  async scheduled(_, env) { await (await robot(env).fetch('https://robot/sante')).text(); },     // veilleur
+  async scheduled(_, env) { await (await robot(env).fetch('https://robot/veille')).text(); },     // veilleur
 };
