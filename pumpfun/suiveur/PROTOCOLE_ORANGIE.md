@@ -10,3 +10,8 @@ Copie : exactement celle de PROTOCOLE.md (achat dès 0,05 SOL, 20 s de retard, v
 Période : 09/08 au 04/10/2026. La fenêtre du 05/10 au 08/10 reste fermée.
 Règle S3 : tous ces portefeuilles ensemble, un essai de plus (3 au total chez le Suiveur, z = 2,39). Réussite : moyenne - 2,39 erreurs types > 0 (blocs par jeton), positive sans les 3 meilleurs, au moins 100 trades.
 Les résultats par personne sont décrits, ils ne servent pas à choisir quelqu'un après coup.
+
+## S4, ajoutée après lecture de S3, avant de regarder ses propres résultats
+S3 perd (-3,9 % par trade), mais environ la moitié de leurs jetons vendus sur PumpSwap y sont vendus en plus grande quantité qu'achetés : ils entrent avant, sur la courbe de lancement, que S3 ne voyait pas.
+S4 = S3 avec les achats et ventes sur la courbe de lancement Pump.fun en plus, sans minimum de capitalisation. Mêmes portefeuilles, délai, mise et sorties. Frais de la courbe : 1,25 % par sens, impact selon sa réserve virtuelle.
+Un essai de plus (4 au total, z = 2,50). Même jugement.
