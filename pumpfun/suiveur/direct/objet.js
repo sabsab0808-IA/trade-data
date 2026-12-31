@@ -1,21 +1,28 @@
-// Hébergement Cloudflare du copieur FICTIF. Un réveil toutes les 3 s, sans attente éveillée. /helius : webhook, fermé tant que HELIUS_SECRET n'existe pas.
+// Hébergement Cloudflare du copieur FICTIF. Aucune attente éveillée.
+// Avec la clé HELIUS_KEY (secret Cloudflare, posé par Saber) : le robot crée lui-même son webhook, Helius pousse chaque échange sur /helius, et un réveil par minute sert de filet.
+// Sans clé : nœuds publics toutes les 3 s, avec un repos qui double à chaque refus.
 import {Copieur, neuf, bilan, LISTE} from './copieur.js';
-const LISTES = ['trades', 'signaux'], DUREE = 30 * 86400, PAS = 3000, NOEUDS = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
+const LISTES = ['trades', 'signaux'], DUREE = 30 * 86400, PAS = 3000, FILET = 60000, HELIUS = 'https://mainnet.helius-rpc.com/?api-key=', CROCHETS = 'https://api-mainnet.helius-rpc.com/v0/webhooks', ICI = 'https://robot-pumpfun-copieur.hautecasse.workers.dev/helius', NOEUDS = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
 async function lis(u, o, ms) { const a = new AbortController, m = setTimeout(() => a.abort(), ms); try { const r = await fetch(u, {...o, signal: a.signal}); return [r.status, await r.text()]; } finally { clearTimeout(m); } }
 class Chaine {
-  constructor(env) { this.noeuds = env.RPC_URL ? [env.RPC_URL, ...NOEUDS] : NOEUDS; this.i = 0; this.etat = {}; }
+  constructor(cle) { this.cle = cle; this.noeuds = cle ? [HELIUS + cle] : NOEUDS; this.etat = {}; }
   now() { return Date.now() / 1000; }
+  async envoie(u, corps) {
+    const [code, txt] = await lis(u, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corps)}, 4000);
+    if (code !== 200) throw 'HTTP ' + code; return JSON.parse(txt);
+  }
   async rpc(l) {
-    const corps = JSON.stringify(l.map(([method, params], id) => ({jsonrpc: '2.0', id, method, params})));
-    for (let k = 0; k < this.noeuds.length; k++) {
-      const i = (this.i + k) % this.noeuds.length, nom = this.noeuds[i].replace(/^https:\/\//, '').split(/[/?]/)[0], s = this.etat[nom] ??= {ok: 0, refus: 0, ms: null, erreur: null}, t = Date.now();
+    const Q = l.map(([method, params], id) => ({jsonrpc: '2.0', id, method, params}));
+    for (const u of this.noeuds) {
+      const nom = new URL(u).host, s = this.etat[nom] ??= {ok: 0, refus: 0, ms: null, erreur: null, repos: 0, suite: 0}, t = Date.now(); if (t < s.repos) continue;
       try {
-        const [code, txt] = await lis(this.noeuds[i], {method: 'POST', headers: {'Content-Type': 'application/json'}, body: corps}, 4000);
-        if (code !== 200) throw code; const r = JSON.parse(txt); if (!Array.isArray(r)) throw r.error?.code ?? 'forme';
-        const o = l.map(() => undefined); for (const x of r) if (!x.error) o[x.id] = x.result; else s.erreur = String(x.error.code) + ' ' + String(x.error.message).slice(0, 80);
-        if (o.every(x => x === undefined)) throw s.erreur ?? 'vide';
-        s.ok++; s.ms = Date.now() - t; this.i = i; return o.map(x => x ?? null);
-      } catch (x) { s.refus++; s.erreur = String(x).slice(0, 100); }
+        let r = [];                                  // l'offre gratuite de Helius : un appel par requête, 10 par seconde
+        if (this.cle) for (let k = 0; k < Q.length; k += 5) r.push(...await Promise.all(Q.slice(k, k + 5).map(q => this.envoie(u, q)))); else r = await this.envoie(u, Q);
+        if (!Array.isArray(r)) throw String(r.error?.code ?? 'forme');
+        const o = l.map(() => null); let bon = 0; for (const x of r) if (!x.error) { o[x.id] = x.result; bon++; } else s.erreur = (x.error.code + ' ' + x.error.message).slice(0, 80);
+        if (!bon) throw s.erreur ?? 'vide';
+        s.ok++; s.ms = Date.now() - t; s.suite = 0; return o;
+      } catch (x) { s.refus++; s.erreur = String(x).replaceAll(this.cle || '\0', '***').slice(0, 100); s.repos = Date.now() + Math.min(600000, (this.cle ? 2000 : 15000) * 2 ** s.suite++); }
     }
     return null;
   }
@@ -26,7 +33,8 @@ export class CopieurFictif {
     s.exec('CREATE TABLE IF NOT EXISTS etat(id INTEGER PRIMARY KEY, j TEXT)'); s.exec('CREATE TABLE IF NOT EXISTS lignes(id INTEGER PRIMARY KEY, l TEXT, j TEXT)');
     const l = [...s.exec('SELECT j FROM etat WHERE id=1')]; this.e = l.length ? JSON.parse(l[0].j) : neuf(Date.now() / 1000);
     for (const n of LISTES) this.e[n] = [];
-    this.src = new Chaine(env); this.c = new Copieur(this.src, this.e); this.file = Promise.resolve();
+    const k = [...s.exec('SELECT j FROM etat WHERE id=2')]; this.crochet = k.length ? JSON.parse(k[0].j) : null;    // {id, mot} : jamais publié
+    this.src = new Chaine(env.HELIUS_KEY); this.c = new Copieur(this.src, this.e); this.file = Promise.resolve();
   }
   sauve() {
     const reste = {...this.e, attente: this.e.attente.map(a => ({...a, tx: null}))}; for (const n of LISTES) delete reste[n];
@@ -38,20 +46,34 @@ export class CopieurFictif {
   }
   /** Un seul travail à la fois : le réveil et le webhook ne se mélangent pas. */
   seul(f) { const p = this.file.then(f).catch(x => { this.err = {t: Date.now() / 1000, x: String(x?.stack ?? x).slice(0, 300)}; }).then(() => { if (this.c.change || this.e.compteurs.passages % 100 === 0) this.sauve(); }); this.file = p.catch(() => {}); return p; }
+  /** Crée ou reprend le webhook. Le mot de passe est tiré au sort ici et reste dans l'objet. */
+  async accroche() {
+    if (!this.env.HELIUS_KEY || this.crochet || Date.now() < (this.encore ?? 0)) return;
+    this.encore = Date.now() + 300000;
+    const u = CROCHETS + '?api-key=' + this.env.HELIUS_KEY, mot = crypto.randomUUID(), propre = x => String(x).replaceAll(this.env.HELIUS_KEY, '***').slice(0, 200);
+    const corps = JSON.stringify({webhookURL: ICI, transactionTypes: ['ANY'], accountAddresses: LISTE, webhookType: 'raw', authHeader: mot});
+    try {
+      const [c, t] = await lis(u, {}, 8000); if (c !== 200) throw c + ' ' + t; const vieux = JSON.parse(t).find(x => x.webhookURL === ICI);
+      const [c2, t2] = await lis(vieux ? CROCHETS + '/' + vieux.webhookID + '?api-key=' + this.env.HELIUS_KEY : u, {method: vieux ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: corps}, 8000);
+      if (c2 >= 300) throw c2 + ' ' + t2; this.crochet = {id: JSON.parse(t2).webhookID ?? vieux?.webhookID, mot}; this.sql.exec('INSERT OR REPLACE INTO etat VALUES(2,?)', JSON.stringify(this.crochet)); this.errCrochet = null;
+    } catch (x) { this.errCrochet = propre(x); }
+  }
   fini() { return Date.now() / 1000 - this.e.debut > DUREE; }
   async alarm() {
     if (this.fini()) return; const t = Date.now();
-    try { await this.seul(async () => { await this.c.pas(); if (this.e.compteurs.passages % 20 === 0) await this.c.surveille(); }); }
-    finally { await this.ctx.storage.setAlarm(Math.max(Date.now() + 300, t + PAS)); }
+    try { await this.seul(async () => { await this.accroche(); await this.c.pas(); if (this.crochet || this.e.compteurs.passages % 20 === 0 || this.e.pos.some(p => p.sortir)) await this.c.surveille(); }); }
+    finally { const presse = !this.crochet || this.e.attente.length || this.e.pos.some(p => p.sortir) || !this.e.titulaires.length && !this.e.revu; await this.ctx.storage.setAlarm(Math.max(Date.now() + 300, t + (presse ? PAS : FILET))); }
   }
   async fetch(req) {
     const u = new URL(req.url).pathname;
-    if (u === '/helius') { const x = await req.json(); await this.seul(() => this.c.pousse(Array.isArray(x) ? x : [x])); return new Response('ok'); }
+    if (u === '/helius') {
+      if (!this.crochet) return new Response('Introuvable', {status: 404}); if (req.headers.get('Authorization') !== this.crochet.mot) return new Response('Refusé', {status: 403});
+      const x = await req.json(); await this.seul(() => this.c.pousse(Array.isArray(x) ? x : [x])); return new Response('ok'); }
     if (!this.fini() && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 100);
     const {fait, attente, ...r} = this.e, L = n => [...this.sql.exec('SELECT j FROM lignes WHERE l=? ORDER BY id', n)].map(y => JSON.parse(y.j)).concat(this.e[n]);
     r.valeurs = Object.fromEntries(Object.keys(this.e.comptes).map(w => [w, this.c.valeur(w)])); r.trades = L('trades'); r.signaux = L('signaux');
     r.bilan = bilan(r.trades); r.par_wallet = Object.fromEntries(Object.keys(this.e.comptes).map(w => [w, bilan(r.trades.filter(x => x.w === w))]));
-    r.liste = LISTE.map(w => ({w, titulaire: r.titulaires.includes(w), dernier_echange: r.vu[w] ?? null})); r.noeuds = this.src.etat; r.erreur = this.err ?? null; r.fini = this.fini(); r.attente = attente.length;
+    r.liste = LISTE.map(w => ({w, titulaire: r.titulaires.includes(w), dernier_echange: r.vu[w] ?? null})); r.noeuds = this.src.etat; r.erreur = this.err ?? null; r.webhook = {actif: !!this.crochet, cle: !!this.env.HELIUS_KEY, erreur: this.errCrochet ?? null}; r.fini = this.fini(); r.attente = attente.length;
     if (u === '/sante') { r.pos = r.pos.length; r.nb_trades = r.trades.length; r.nb_signaux = r.signaux.length; delete r.trades; delete r.signaux; }
     return Response.json(r, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
   }
@@ -60,10 +82,9 @@ const robot = env => env.ROBOT.get(env.ROBOT.idFromName('compte'), {locationHint
 export default {
   async fetch(req, env) {
     const u = new URL(req.url).pathname;
-    if (req.method === 'POST' && u === '/helius' && env.HELIUS_SECRET) {
-      if (req.headers.get('Authorization') !== env.HELIUS_SECRET) return new Response('Refusé', {status: 403});
-      const corps = await req.text(); if (corps.length > 1e6) return new Response('Trop gros', {status: 413});
-      return robot(env).fetch('https://robot/helius', {method: 'POST', body: corps});
+    if (req.method === 'POST' && u === '/helius' && env.HELIUS_KEY) {
+      const corps = await req.text(); if (corps.length > 2e6) return new Response('Trop gros', {status: 413});
+      return robot(env).fetch('https://robot/helius', {method: 'POST', body: corps, headers: {Authorization: req.headers.get('Authorization') ?? ''}});
     }
     return req.method === 'GET' && ['/etat.json', '/sante'].includes(u) ? robot(env).fetch(req) : new Response('Introuvable', {status: 404});
   },

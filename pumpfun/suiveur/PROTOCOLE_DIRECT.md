@@ -31,3 +31,6 @@ Saber veut un copieur : il tourne en fictif avec les wallets les plus proches de
 - Seul l'ensemble est jugé : aucun wallet seul ne peut être déclaré gagnant.
 - Changer la liste, la mise ou un délai = nouvel essai, compteur à zéro. Le remplacement automatique d'un titulaire inactif n'en est pas un.
 - En cas de réussite : confirmation sur 14 nouveaux jours et 100 nouvelles copies, seuil 2,16.
+
+### Lecture de la chaîne (31/12/2026, avant tout trade)
+Les deux nœuds Solana publics refusent les appels du robot depuis Cloudflare (403 et 429). Le copieur attend donc une clé Helius gratuite : Helius pousse alors chaque échange dès sa confirmation, sans lecture toutes les 3 s. Aucune règle d'achat ou de vente ne change.
