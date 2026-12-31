@@ -31,6 +31,11 @@ test('grands comptes : faux auteur refusé, auteur noté', async () => {
   a.deepEqual(noms(await f('escroc')), []); a.equal((await f(null)).e.signaux[0].auteur, 'inconnu');
   a.equal(auteur('https://x.com/i/status/2138322376001773814'), 'i');
 });
+test('bande d’Orangie, ajoutée à un état existant', async () => {
+  const r = await joue(() => cot(1e-6, {v5: 15, b5: 30, s5: 20}), tw(T0 - 9000, 'Orangie'), {sec: 40, vrai: 'orangie'}); a.deepEqual(noms(r), ['Bande d’Orangie']);
+  const v = neuf(T0); delete v.comptes['Bande d’Orangie']; v.comptes['Référence'] = 33; new Testeurs({now: () => T0 + 9}, v, null);
+  a.equal(v.comptes['Bande d’Orangie'], 40); a.equal(v.comptes['Référence'], 33); a.deepEqual(v.ajoutes, {'Bande d’Orangie': T0 + 9});
+});
 test('filtre commun et pool non officiel', async () => {
   for (const o of [{pool: 'AUTRE'}, {liq: 79}, {mc: 7000}, {age: 100}]) a.deepEqual(noms(await joue(() => cot(1e-6, o), tw(T0 - 60), {sec: 60})), [], JSON.stringify(o));
 });
@@ -55,14 +60,14 @@ test('caisse juste, un achat par pause', async () => {
     const ts = r.e.trades.filter(t => t.testeur === nom && t.compte), po = r.e.pos.filter(p => p.testeur === nom && p.compte);
     a.ok(Math.abs(r.e.comptes[nom] - 40 - ts.reduce((s, t) => s + t.recu - 4, 0) - po.reduce((s, p) => s + p.encaisse - 4, 0)) < 1e-3, nom); a.ok(r.e.signaux.filter(s => s.testeur === nom).length <= 1);
   }
-  const b = bilan(r.e.trades, n => r.valeur(n)); a.equal(b.length, 12); JSON.stringify(b);
+  const b = bilan(r.e.trades, n => r.valeur(n)); a.equal(b.length, 13); JSON.stringify(b);
 });
 test('recherche : un lot refusé ne perd pas les autres', async () => {
   const d = new Direct({}), ms = Array.from({length: 60}, (_, i) => 'm' + i), vrai = globalThis.fetch;
   globalThis.fetch = async u => String(u).includes('m45') ? new Response('', {status: 429}) : Response.json([]);
   try { a.deepEqual(await d.prix(ms, true), [{}, {}]); a.ok(d.e.relu.m1 && !d.e.relu.m45); a.equal(await d.prix(ms), null); a.equal(await d.prix(ms.slice(30), true), null); } finally { globalThis.fetch = vrai; }
 });
-test('seuils de Student', () => { for (const [z, v, t] of [[2.81, 13, 3.37], [2.81, 29, 3.04], [1.96, 13, 2.16]]) a.ok(Math.abs(student(z, v) - t) < .01); });
+test('seuils de Student', () => { for (const [z, v, t] of [[2.84, 13, 3.42], [2.84, 29, 3.07], [1.96, 13, 2.16]]) a.ok(Math.abs(student(z, v) - t) < .01); });
 test('relecture économe', () => {
   const d = new Direct({}); let t = 1000; d.now = () => t; d.e.relu = {A: 1100, B: 1300, Z: 2000};
   a.deepEqual(d.a_relire(['A', 'B', 'C']), ['C']); a.ok(!('Z' in d.e.relu)); t = 1101; a.deepEqual(d.a_relire(['A', 'B', 'C']), ['A', 'C']);

@@ -14,7 +14,7 @@ Un ordre décidé à un passage est exécuté au passage suivant (10 s), seuleme
 - Référence : tweet de moins de 2 h, confirmation et sortie normales.
 - Sans Twitter : aucun lien X, pool de moins de 24 h, confirmation et sortie normales.
 
-## Dix testeurs, une idée chacun
+## Onze testeurs, une idée chacun
 | Testeur | Achète | Ce qui change |
 |---|---|---|
 | Tweet éclair | tweet de moins de 30 min | fraîcheur |
@@ -27,13 +27,14 @@ Un ordre décidé à un passage est exécuté au passage suivant (10 s), seuleme
 | Comptes de projet | lien vers un compte X, pool de moins de 24 h | comptes suivis |
 | Communautés | lien vers une communauté X | comptes suivis |
 | Meute de deux | au moins 2 jetons liés au même tweet, compte ou communauté en 6 h | comptes suivis |
+| Bande d’Orangie (ajouté le 31/12 vers 3h30) | comme Grands comptes, avec sa propre liste : orangie, cupseyy, kimchi1x, cookerflips, shockedjs, yogurt_eth | comptes suivis |
 
 Grands comptes : la liste est dans testeurs.js (GRANDS). Un lien peut mentir sur l'auteur : X est interrogé (oEmbed, gratuit), un faux auteur est refusé, un auteur invérifiable est noté « inconnu ».
 Limite : sans l'API payante, on ne lit pas le fil de ces comptes. On ne les voit que lorsqu'un jeton affiche leur tweet.
 
 ## Décision, fixée d'avance
-Dix essais de plus. Marge par journée, loi de Student avec (jours - 1) degrés de liberté, 5 % partagés entre dix essais : seuil de 3,37 à 14 jours, 3,04 à 30 jours. Un testeur est retenu avec 100 achats fermés, 14 jours, moyenne positive au bas de la marge, positive sans ses 3 meilleurs, et meilleure que « Sans Twitter » et « Référence » (sauf si la Référence est elle-même perdante). 
+Onze essais de plus (dix au départ, onze depuis l'ajout de Bande d’Orangie, demandé par Saber et écrit avant sa mise en ligne). Marge par journée, loi de Student avec (jours - 1) degrés de liberté, 5 % partagés entre onze essais : seuil de 3,42 à 14 jours, 3,08 à 30 jours. Le seuil monte pour tous. Un testeur est retenu avec 100 achats fermés, 14 jours, moyenne positive au bas de la marge, positive sans ses 3 meilleurs, et meilleure que « Sans Twitter » et « Référence » (sauf si la Référence est elle-même perdante). 
 Confirmation : un seul testeur, celui dont le bas de la marge est le plus haut, sur 14 jours neufs et 100 achats neufs. Il doit avoir une moyenne positive au bas de la marge à 95 % (seuil de 2,16 à 14 jours), positive sans ses 3 meilleurs, et meilleure que « Sans Twitter ».
  Moins de 100 achats après 30 jours : trop rare, non conclu.
-Le solde seul ne décide rien : avec dix comptes, l'un d'eux sera souvent en tête par chance.
+Le solde seul ne décide rien : avec onze comptes, l'un d'eux sera souvent en tête par chance.
 Changer un seuil ou la liste = nouveau testeur, compte neuf.
