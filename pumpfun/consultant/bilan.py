@@ -1,8 +1,8 @@
 # python3 bilan.py état.json... : résultat, par période, et 2000 tirages au hasard (même séance, mise, sorties)
 import json,sys,random,numpy as np
 from moteur import *
-W='/root/w/';LOT2=any('c'+k in f for f in sys.argv[1:] for k in '45678')
-S=json.load(open(W+('s3.json' if any('c7' in f or 'c8' in f for f in sys.argv[1:]) else 's2.json' if LOT2 else 'sa2.json')));NA=len(S);S+=[] if LOT2 else [s for s in json.load(open(W+'sb_0_54.json')) if s['C']]
+W='/root/w/';LOT2=any('c'+k in f for f in sys.argv[1:] for k in ('4','5','6','7','8','9','10','11'))
+S=json.load(open(W+('s4.json' if any('c9' in f or 'c1'+k in f for f in sys.argv[1:] for k in '01') else 's3.json' if any('c7' in f or 'c8' in f for f in sys.argv[1:]) else 's2.json' if LOT2 else 'sa2.json')));NA=len(S);S+=[] if LOT2 else [s for s in json.load(open(W+'sb_0_54.json')) if s['C']]
 MM={(i,j):minutes(C) for i,s in enumerate(S) for j,C in enumerate(s['C'])}
 def res(i,j,a,mise=None): return trade(S[i]['C'][j],mise or a['mise'],a['stop'],a.get('objectif'),a['duree'],a.get('suiveur'),MM[i,j])[0]
 if __name__=='__main__':

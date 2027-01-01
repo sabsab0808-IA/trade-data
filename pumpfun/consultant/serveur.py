@@ -25,6 +25,8 @@ def vue(i,e):
             if z: c=z[-1][4]
             q.append((s2(c/p*100) if c else '-')+'('+s2(sum(x[5] for x in z))+')')
         a=C['age_min'];extra=f" | {C['nb']} échanges 1h, {C['ach']*100:.0f} % d'achats" if 'nb' in C else '';o.append(f"{n}: âge {'>' if C.get('vieux',s['t']//60-a<=DEB+120) else ''}{a/60:.1f} h | capi {s2(p*1e9)} SOL | vol SOL 1h {s2(v(60))}, 6h {s2(v(360))}, 24h {s2(v(1440))}{extra} | haut/bas 24h {s2(h24/p*100)}/{s2(l24/p*100)}\n  24 h (clôture toutes les 2 h, 100=maintenant): {' '.join(L)}\n  dernière heure par 5 min, prix(volume): {' '.join(q)}")
+        if 'w' in C:
+            w=C['w'];pc=lambda x:f'{x*100:.0f} %';o.append(f"  portefeuilles 1 h : {w['na']} acheteurs, {w['nv']} vendeurs | plus gros acheteur {pc(w['ga'])} des achats, plus gros vendeur {pc(w['gv'])} des ventes | achats : bons {pc(w['ab'])} ({w['nbon']} portef.), mauvais {pc(w['am'])}, sans note {pc(w['ai'])}, robots {pc(w['rob'])} | ventes : bons {pc(w['vb'])}, mauvais {pc(w['vm'])} | note moyenne acheteurs {'-' if w['moy'] is None else format(w['moy'],'+.3f')} | 10 plus gros acheteurs 24 h : {pc(w['rev'])} déjà revendu")
     return '\n'.join(o)
 def charge(c): 
     f=f'{E}/{c}.json';return json.load(open(f)) if os.path.exists(f) else dict(solde=40.0,i=0,T=[],notes={})
