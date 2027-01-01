@@ -1,0 +1,22 @@
+# Consultant à l'aveugle sur les memecoins : protocole écrit avant tout résultat (01/01/2027)
+
+Demandes de Saber, 01/01/2027 : un consultant mis en condition de septembre à maintenant, à l'aveugle ; s'il ne donne rien, en recréer en boucle avec d'autres paramètres jusqu'à un objectif satisfaisant. Tout est fictif.
+
+## Le consultant
+Un Claude neuf à chaque fois, sans la mémoire du projet ni l'accès aux notes. Il voit des séances numérotées : ni date, ni nom de jeton, ni adresse, prix en base 100. Il décide séance par séance et reçoit le résultat de ses trades seulement après avoir validé la séance.
+
+## Séances
+Une par jour, à une heure pile tirée au hasard entre 7 h et 22 h UTC (graine 20270101). Six jetons par séance, choisis avec le passé seulement : pool officiel PumpSwap, au moins 1 h d'âge, au moins 1 000 SOL de capitalisation, au moins 50 SOL échangés dans la dernière heure ; les 3 plus échangés, puis 3 au hasard parmi les autres.
+- 01/09 au 07/10 : tous les jetons (Slinky21/Pumpfun_v2_dataset).
+- 08/10 au 30/11 : prix GeckoTerminal des jetons déjà actifs le 07/10 (morts compris). Aucune liste complète et gratuite des jetons nés ensuite n'a été trouvée : cette partie ne montre que des jetons plus anciens.
+- 01/12 au 30/12 : EXAMEN, même construction, fermé. Aucun consultant ne le voit avant d'avoir réussi la première période.
+
+## Ordres
+Compte de 40 euros (60 euros par SOL, taux fixe), au plus 3 achats par séance, tout est revendu avant la séance suivante. Pour chaque achat : mise, stop, objectif, durée de 5 à 240 min, stop suiveur facultatif.
+Achat à la clôture de la minute qui suit la décision. Stop rempli au plus bas entre le niveau et la clôture de la minute, objectif rempli au niveau, les deux dans la même minute = stop. Coûts du robot : frais du pool selon la capitalisation, 0,5 % de service, 1 % de glissement par sens, impact, 0,0005 SOL par ordre.
+
+## Objectif
+1. Sélection (01/09 au 30/11) : finir à 80 euros ou plus, au moins 40 trades, gain moyen net positif sans les 3 meilleurs trades.
+2. Examen (décembre), une seule lecture par consultant qui a réussi la sélection, mêmes consignes et ses propres notes : gain moyen net positif, positif sans les 3 meilleurs, et mieux que 95 % des tirages au hasard (97,5 % pour le deuxième candidat, puis 98,3 %, etc.).
+Tirage au hasard : mêmes séances, mêmes mises et mêmes sorties, mais un jeton pris au hasard dans la séance.
+Chaque consultant compte pour un essai. Point avec Saber après 8 consultants au plus. Un succès est une raison de tester en direct en fictif, pas de mettre de l'argent réel.
