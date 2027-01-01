@@ -20,3 +20,15 @@ Fait utile : 59 % des jetons qui passent les filtres de taille et de volume ont 
 
 Limites : du 08/10 au 30/11, seulement des jetons déjà connus le 07/10, vite éteints. Consultants 4 à 8 : leçons tirées en partie des mêmes jours. Décembre et l'examen du 11 au 31/08 n'ont pas été ouverts.
 Ordre : telecharge, seances (a), gt (h, m 0 54), serveur, seances2 (sel, lot3), bilan, sorties_apres_coup, purge. Données préparées : /mnt/project-files/consultant/.
+
+## Suite : trois consultants qui voient aussi les portefeuilles (94 séances, sept. au 07/10)
+| Consultant | Style | Trades | Solde final | Net moyen par trade | Bat le hasard dans |
+|---|---|---|---|---|---|
+| 9 | libre | 69 | 15,25 | -6,6 % | 82 % des tirages |
+| 10 | suit les bons portefeuilles | 24 | 35,67 | -3,1 % | 85 % |
+| 11 | patient et rare | 30 | 29,34 | -3,4 % | 92 % |
+
+Piste du 10 (au moins 10 bons portefeuilles acheteurs pendant une hausse) sur tous les pools de septembre : 48 trades, -8,2 % net, -2,8 % avant frais. Abandonnée.
+
+**Bilan des 11 consultants : 580 trades, -6,1 % net en moyenne, contre -9,2 % pour un choix au hasard dans les mêmes séances.** Ils évitent une partie des mauvais jetons, pas assez pour payer les frais. 13 essais, 13 échecs. Aucun examen ouvert (août, décembre).
+Ordre du lot 4 : telecharge_portefeuilles, p2, e0, e1, seances4 (sel), serveur, bilan, bons.

@@ -54,3 +54,11 @@ Choix du coordinateur, d'après la consigne de Saber (recréer en boucle, param�
 - Trois consultants neufs, sans les leçons des précédents : c9 libre, c10 suit les bons portefeuilles sur 15 à 60 min, c11 rare (graphique et portefeuilles d'accord). Au moins 40 trades, 15 pour c11.
 - Objectif inchangé : finir à 80 euros ou plus, positif sans les 3 meilleurs trades.
 - EXAMEN du lot 4 : 20/08 au 31/08, cinq séances par jour. Le début d'août ne convient plus, car les notes demandent des jours d'avance (données depuis le 10/08) ; les notes y seront plus pauvres qu'en septembre. Jours jamais montrés à un consultant, mais déjà lus par d'autres fils du projet. Mêmes critères d'examen, une lecture par consultant reçu.
+
+## Lot 4, résultat (94 séances)
+c9 libre 15,25 euros (69 trades), c10 suiveur 35,67 (24), c11 rare 29,34 (30). Trois échecs, onze consultants en tout. Examen non ouvert.
+
+## Piste de c10 vérifiée à grande échelle (essai 13, écrit avant résultat, bons.py)
+Toutes les 5 min, tous les pools officiels, 01/09 au 07/10, filtres du lot 4 : au moins 10 bons portefeuilles acheteurs en 1 h, leurs achats au moins 2 fois leurs ventes (en SOL), prix au moins 10 % plus haut qu'il y a 15 min, volume des 15 dernières minutes au moins 2 fois la moyenne des trois quarts d'heure précédents. Achat une minute après, stop 17 %, objectif 35 %, 30 min au plus, une heure de pause par jeton. Un seul réglage. La piste vient des mêmes jours : un bon résultat ne donne que le droit à l'examen du 20 au 31/08. Exigé : au moins 40 trades, gain moyen net positif et positif sans les 3 meilleurs.
+
+Résultat : 48 trades, -8,2 % net, -2,8 % avant frais. Rejetée, examen non ouvert.
