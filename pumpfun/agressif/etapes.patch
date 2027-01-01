@@ -1,0 +1,66 @@
+--- a/pumpfun/cloudflare/eclaireur_objet.js	2027-01-01 01:46:19.026566265 +0000
++++ b/pumpfun/cloudflare/eclaireur_objet.js	2027-01-01 01:46:19.028090196 +0000
+@@ -4,6 +4,7 @@
+ import {Eclaireur, Direct, neuf} from '../twitter/eclaireur.js';
+ import {Testeurs, bilan, neuf as neufTesteurs} from '../twitter/testeurs.js';
+ import {Agressif, neuf as neufAgressif} from '../agressif/agressif.js';
++import {Etapes, neuf as neufEtapes} from '../agressif/etapes.js';
+ import {prepare, historique, coupure} from './historique.js';
+ const DUREE = Infinity, LISTES = ['trades', 'signaux', 'courbe'], LISTES_A = ['trades', 'tentatives'];
+ export class EclaireurFictif {
+@@ -12,7 +13,8 @@
+     s.exec('CREATE TABLE IF NOT EXISTS etat(id INTEGER PRIMARY KEY, j TEXT)');
+     s.exec('CREATE TABLE IF NOT EXISTS lignes(id INTEGER PRIMARY KEY, l TEXT, j TEXT)');
+     s.exec('CREATE TABLE IF NOT EXISTS lignes_t(id INTEGER PRIMARY KEY, l TEXT, j TEXT)');
+-    s.exec('CREATE TABLE IF NOT EXISTS lignes_a(id INTEGER PRIMARY KEY, l TEXT, j TEXT)'); prepare(s);
++    s.exec('CREATE TABLE IF NOT EXISTS lignes_a(id INTEGER PRIMARY KEY, l TEXT, j TEXT)');
++    s.exec('CREATE TABLE IF NOT EXISTS lignes_e(id INTEGER PRIMARY KEY, l TEXT, j TEXT)'); prepare(s);
+     const l = [...s.exec('SELECT j FROM etat WHERE id=1')];
+     this.e = l.length ? JSON.parse(l[0].j) : neuf(Date.now() / 1000);
+     for (const n of LISTES) this.e[n] = [];              // seulement les nouveaux, écrits à chaque passage
+@@ -25,8 +27,12 @@
+     this.ea = la.length ? JSON.parse(la[0].j) : neufAgressif(Date.now() / 1000);
+     for (const n of LISTES_A) this.ea[n] = [];
+     this.agressif = new Agressif(this.src, this.ea, this.robot);
++    const le = [...s.exec('SELECT j FROM etat WHERE id=4')];
++    this.ee = le.length ? JSON.parse(le[0].j) : neufEtapes(Date.now() / 1000);
++    for (const n of LISTES_A) this.ee[n] = [];
++    this.etapes = new Etapes(this.src, this.ee, this.robot);
+   }
+-  etats() { return [[this.e, 1, 'lignes', LISTES], [this.et, 2, 'lignes_t', LISTES], [this.ea, 3, 'lignes_a', LISTES_A]]; }
++  etats() { return [[this.e, 1, 'lignes', LISTES], [this.et, 2, 'lignes_t', LISTES], [this.ea, 3, 'lignes_a', LISTES_A], [this.ee, 4, 'lignes_e', LISTES_A]]; }
+   sauve() {
+     this.ctx.storage.transactionSync(() => {
+       for (const [e, id, table, LISTES] of this.etats()) {
+@@ -47,16 +53,21 @@
+   async alarm() {
+     if (this.fini()) return;
+     const t = Date.now(); this.occupe = true;
+-    for (const e of [this.e, this.et, this.ea]) coupure(e, t / 1000);
++    for (const e of [this.e, this.et, this.ea, this.ee]) coupure(e, t / 1000);
+     let vu = null;
+     try { this.robot.vu = null; await this.robot.pas(); vu = this.robot.vu; } catch (x) { this.src.note('passage', x); }
+     try { await this.testeurs.pas(); } catch (x) { this.src.note('testeurs', x); }
+     try { await this.agressif.pas(vu); } catch (x) { this.src.note('agressif', x); }
++    try { await this.etapes.pas(vu); } catch (x) { this.src.note('etapes', x); }
+     try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, t + 10000)); }
+   }
+   async fetch(req) {
+     if (!this.fini() && !this.occupe && (await this.ctx.storage.getAlarm() ?? 0) < Date.now() - 60000) await this.ctx.storage.setAlarm(Date.now() + 100);
+     if (new URL(req.url).pathname === '/veille') return new Response('ok');      // veilleur : ne lit pas l'historique
++    if (new URL(req.url).pathname === '/etapes.json') {
++      const {pause, ...a} = {...this.ee, ...this.lire(this.ee, 'lignes_e', LISTES_A)};
++      return Response.json(a, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
++    }
+     if (new URL(req.url).pathname === '/agressif.json') {
+       const {pause, ...a} = {...this.ea, ...this.lire(this.ea, 'lignes_a', LISTES_A)};
+       return Response.json({...a, engage: 40 * (a.reussies + a.ratees)}, {headers: {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'}});
+@@ -75,7 +86,7 @@
+ const robot = env => env.ROBOT.get(env.ROBOT.idFromName('compte'), {locationHint: 'oc'});
+ export default {
+   async fetch(req, env) {
+-    if (req.method !== 'GET' || !['/etat.json', '/sante', '/testeurs.json', '/agressif.json'].includes(new URL(req.url).pathname)) return new Response('Introuvable', {status: 404});
++    if (req.method !== 'GET' || !['/etat.json', '/sante', '/testeurs.json', '/agressif.json', '/etapes.json'].includes(new URL(req.url).pathname)) return new Response('Introuvable', {status: 404});
+     return robot(env).fetch(req);
+   },
+   async scheduled(_, env) { await (await robot(env).fetch('https://robot/veille')).text(); },     // veilleur
