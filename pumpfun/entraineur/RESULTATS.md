@@ -28,3 +28,7 @@ Prêt : juge.json, juge.mjs (parité testée, 500 cas).
 Choisis sur leur résultat : description, pas preuve de talent.
 
 Ordre : dl, dl2, p1, e0, e1, f1, f2, m1 dev, m1 examen, v1, v2, v3, v3b, g1, g2, export, test_juge.
+
+## Correction du juge, version 2 (01/01/2027, signalée par le Quant)
+L'entraînement ignorait les échanges de moins de 0,001 SOL, DexScreener les compte tous. Sur 1 467 situations du 22/09 : écart nul ou faible (x1,04 en médiane), mais x11,6 ou plus dans 10 % des cas, et environ 3,5 % des avis changeaient.
+La version 2 n'utilise plus le nombre d'échanges ni la part d'achats. Même période d'examen, sortie 60 min : 10 % les plus mal notés, 83,1 % perdent plus de moitié (84,3 avant) ; 75 % gardés, 4,6 % (4,6 avant), -6,6 % net (-5,9 avant). Aucun avis en direct n'avait été enregistré avec la version 1. Script : n5.py.
