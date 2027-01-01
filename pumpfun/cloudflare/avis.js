@@ -2,12 +2,13 @@
 // (« avis » et « note ») dans la position puis dans la ligne du trade. Aucune requête de prix ni ligne écrite en plus.
 // Le modèle (235 Ko, des nombres seulement) est lu une fois sur notre dépôt à une version figée, vérifié par sha256, puis gardé dans l'objet.
 import {juge} from '../entraineur/juge.mjs';
-const MODELE = 'https://raw.githubusercontent.com/sabsab0808-IA/trade-data/74084a4a6a24b8fa82f532bb85c975f5ae836bf0/pumpfun/entraineur/juge.json', SHA = '34c6d1babd233a12abbecaa72d1df8d9c251bed34aedd1bceb82e62b56a14dd1', LIGNE = 9;
+const MODELE = 'https://raw.githubusercontent.com/sabsab0808-IA/trade-data/ac8a713b6863615dbaac34083ac4cb30c46f8994/pumpfun/entraineur/juge.json', SHA = '44651978e272e6cf72f9e37bdf722f28c66b80aa4259d1dcea0740c7dd01217a', LIGNE = 9;
 const SOL = 'So11111111111111111111111111111111111111112', cle = p => p.mint + '|' + p.t;
 export class Avis {
   constructor(sql, lit = u => fetch(u)) {
     this.sql = sql; this.lit = lit; this.paires = new Map; this.encore = 0;
     try { const l = [...sql.exec('SELECT j FROM etat WHERE id=' + LIGNE)]; this.M = l.length ? JSON.parse(l[0].j) : null; } catch { this.M = null; }
+    if (this.M?.version !== 2) this.M = null;      // modèle d'avant : relu
   }
   async charge() {
     if (this.M || Date.now() < this.encore) return; this.encore = Date.now() + 3600000;
