@@ -14,3 +14,6 @@ Limite connue : cette fenêtre de vérification a déjà servi à Agressif v1 et
 
 ## Repère
 Un jeu équitable sans frais réussit l'étape 1 une fois sur deux, l'étape 2 environ une fois sur trois (80/250 = 32 %), les deux 16 % du temps. Au-dessous, la règle perd de l'argent en moyenne.
+
+## Choix fait avant la vérification
+Découverte, étape 1 : au mieux 28,0 % de réussites ; retenu à 1 point près, le moins perdant : jeune, 400 SOL, hausse, P5 (27,4 %, -12,0 % par trade). Étape 2 : au mieux 14,2 % ; retenu : semaine, 120 SOL, calme, P3 (13,2 %, -23,4 % par trade). Aucun des 180 réglages n'atteint le repère de 50 % ou de 32 %.
