@@ -55,3 +55,5 @@ Il ne reste plus de jours anciens complets, avec jetons neufs, pour confirmer un
 
 ## Version gratuite pour le direct (essais 19 à 23)
 Consultant 15 avec les seules mesures DexScreener : 124 trades, -11,8 % net, écarté. Quatre autres jeux de données gratuites comparés sur les mêmes jours déjà vus : les bougies d'une minute font +5,7 % (110 trades, erreur type 7,5) et +5,9 % (35 trades, erreur type 9,4). Ce n'est pas une preuve : le consultant 16 est figé pour être jugé en direct (PROTOCOLE.md).
+
+Contrôle avant mise en ligne : avec de petites différences de bougies, comme celles de GeckoTerminal, le gain du consultant 16 tombait à environ zéro. Réappris pour y résister (essai 24) : +8,8 % net du 21/09 au 07/10 (72 trades), -0,5 % du 20/08 au 31/08 (35 trades). Condition fixée avant (positif sur les deux) manquée de peu. 24 essais, aucun prouvé.
