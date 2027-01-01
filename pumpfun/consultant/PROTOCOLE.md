@@ -20,3 +20,12 @@ Achat à la clôture de la minute qui suit la décision. Stop rempli au plus bas
 2. Examen (décembre), une seule lecture par consultant qui a réussi la sélection, mêmes consignes et ses propres notes : gain moyen net positif, positif sans les 3 meilleurs, et mieux que 95 % des tirages au hasard (97,5 % pour le deuxième candidat, puis 98,3 %, etc.).
 Tirage au hasard : mêmes séances, mêmes mises et mêmes sorties, mais un jeton pris au hasard dans la séance.
 Chaque consultant compte pour un essai. Point avec Saber après 8 consultants au plus. Un succès est une raison de tester en direct en fictif, pas de mettre de l'argent réel.
+
+## Lot 1, résultat (86 séances ; cinq écartées, marché entier manquant)
+Libre 33,43 euros (64 trades, -2,5 % net), tireur d'élite 36,63 (44, +0,4 %), petites mises 25,85 (56, -8,3 %). Trois échecs. Mieux que 93, 97 et 68 % des tirages au hasard. Après le 08/10, l'univers de jetons anciens s'éteint (souvent moins de 10 éligibles).
+
+## Changements écrits avant le lot 2 (aucun consultant n'a encore réussi, aucun examen n'a été lu)
+- Lot 2 : 01/09 au 07/10 seulement, trois séances par jour à d'autres heures (96 séances), car les données y sont complètes. La période d'après ne montre qu'un marché mort, sans les jetons neufs.
+- Les courbes trop lisses (volume presque constant par 5 min, écart relatif sous 0,35) sont écartées d'avance ; la part d'achats et le nombre d'échanges de la dernière heure sont affichés.
+- Les consultants du lot 2 reçoivent les leçons générales du lot 1, tirées en partie des mêmes jours : leur sélection est donc flatteuse.
+- EXAMEN déplacé au 11/08 au 31/08 (trois séances par jour, données complètes, jamais montrées à un consultant) : décembre n'aurait que de vieux jetons. Mêmes critères. Décembre reste fermé.
