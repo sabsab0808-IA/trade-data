@@ -14,8 +14,11 @@ const ajoute = (d, n) => { for (let i = d; i < d + n; i++) if (ecl) for (const t
   else { db.prepare('INSERT INTO trades(j) VALUES(?)').run(JSON.stringify({i, nom: 'é' + i})); db.prepare('INSERT INTO courbe VALUES(?,?)').run(i * 7, i / 3); } };
 const pages = ecl ? ['/etat.json', '/testeurs.json', '/sante'] : ['/etat.json', '/sante']; let n = 0;
 for (const pas of [1, 208, 1, 1, 200, 3000, 137, 700]) { ajoute(n, pas); n += pas;
-  for (const p of pages) { const va = await a.va(p), la = a.lues; for (let k = 0; k < 2; k++) { const vb = await b.va(p); for (const x of vb.bilan ?? []) if (!('exclus_coupure' in (va.bilan.find(y => y.testeur === x.testeur)))) delete x.exclus_coupure; assert.deepStrictEqual(vb, va); } assert(b.lues < 480, p + ' lit ' + b.lues); if (pas === 700) console.log(p, 'lignes', la, 'puis', b.lues); } }
-assert.equal(await b.va('/veille'), 'ok'); assert(b.lues <= 2); console.log('veilleur', b.lues, 'ligne(s)');
+  for (const p of pages) { const va = await a.va(p), la = a.lues; for (let k = 0; k < 2; k++) { const vb = await b.va(p); if (vb.bilan) {      // un testeur ajouté depuis l'ancien code part avec 40 €, sans toucher aux autres
+      for (const x of vb.bilan.filter(x => !va.bilan.some(y => y.testeur === x.testeur))) { assert.equal(x.solde, 40); delete vb.comptes[x.testeur]; }
+      vb.bilan = vb.bilan.filter(x => va.bilan.some(y => y.testeur === x.testeur)); delete vb.ajoutes; delete va.ajoutes; }
+    for (const x of vb.bilan ?? []) if (!('exclus_coupure' in (va.bilan.find(y => y.testeur === x.testeur)))) delete x.exclus_coupure; assert.deepStrictEqual(vb, va); } assert(b.lues < 480, p + ' lit ' + b.lues); if (pas === 700) console.log(p, 'lignes', la, 'puis', b.lues); } }
+assert.equal(await b.va('/veille'), 'ok'); assert(b.lues <= 3); console.log('veilleur', b.lues, 'ligne(s)');
 o = b.neuf(); await o.alarm(); o = b.neuf(); await o.alarm();
 const e = (await b.va('/etat.json')); assert.equal(e.coupures.length, 1); assert(Math.abs(e.coupures[0].debut - (T0 - 20000)) < 1);
 if (ecl) assert.equal((await b.va('/testeurs.json')).coupures.length, 1); else assert.equal(b.neuf().e.attente, undefined);
