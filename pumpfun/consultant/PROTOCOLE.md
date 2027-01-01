@@ -29,3 +29,13 @@ Libre 33,43 euros (64 trades, -2,5 % net), tireur d'élite 36,63 (44, +0,4 %), p
 - Les courbes trop lisses (volume presque constant par 5 min, écart relatif sous 0,35) sont écartées d'avance ; la part d'achats et le nombre d'échanges de la dernière heure sont affichés.
 - Les consultants du lot 2 reçoivent les leçons générales du lot 1, tirées en partie des mêmes jours : leur sélection est donc flatteuse.
 - EXAMEN déplacé au 11/08 au 31/08 (trois séances par jour, données complètes, jamais montrées à un consultant) : décembre n'aurait que de vieux jetons. Mêmes critères. Décembre reste fermé.
+
+## Lot 2, résultat (96 séances)
+Tireur discipliné 8,38 euros (65 trades, -7,9 % net), chasseur de réveils 7,48 (98, -9,4 %), agressif 3,51 (45, -10,4 %). Trois échecs. Mieux que 64, 81 et 76 % des tirages au hasard : pas de talent démontré.
+Contrôle après coup (sorties_apres_coup.py) : sur les jetons choisis, parmi 270 réglages de stop, objectif, durée et suiveur, un seul est positif au lot 1 (+0,4 %, erreur type 5,0) et aucun au lot 2 (au mieux -3,7 %). Changer les sorties ne suffit donc pas.
+
+## Lot 3, écrit avant résultat : deux derniers consultants avant le point avec Saber
+Mêmes jours de septembre à octobre, mais à d'autres heures que le lot 2 (4 h, 12 h et 20 h UTC, plus 0 à 2 h).
+- c7 rare : seulement les deux figures désignées par les consultants 4 à 6, 15 à 30 trades attendus ; pour lui seul, le minimum passe de 40 à 15 trades.
+- c8 très court : achat de panique ou d'élan, sortie en 5 à 15 min.
+Même objectif et même examen.
