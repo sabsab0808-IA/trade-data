@@ -72,3 +72,21 @@ Demandes de Saber (01/01/2027, 23 h 53) : continuer la boucle, « bcq dans de la
 - c12 Twitter pur, c13 Twitter confirmé par graphique et portefeuilles, sorties rapides, c14 hype rare, gros objectif. Au moins 40 trades, 15 pour c14.
 - À l'aveugle : ni date, ni adresse, mais le nom et le tweet sont visibles, sinon il n'y a rien à juger. Un Claude pourrait reconnaître un événement de 2026 : limite acceptée. Un tweet effacé depuis est noté « texte indisponible ».
 - Objectif et examen inchangés : 80 euros, puis 20/08 au 31/08 construit pareil, jamais montré.
+
+## Lot 5, résultat (93 séances)
+c12 Twitter pur 3,64 euros (31 trades), c13 Twitter confirmé 18,58 (39), c14 hype rare 3,50 (22). Trois échecs, quatorze consultants. Examen non ouvert.
+Matière Twitter réelle : sur 748 fiches, 366 comptes X, 66 tweets précis ; 70 jetons montrés avec un tweet, dont 44 au texte lisible.
+
+## Hype à grande échelle (essai 17, écrit avant résultat, hype.py)
+Toutes les 5 min, tous les pools officiels ouverts depuis 10 min à 6 h, 01/09 au 07/10, 1 000 SOL de capitalisation, 50 SOL en 15 min, volume irrégulier dès 60 min d'âge. Achat si : au moins 20 jetons du même nom ou symbole créés en 24 h, plus gros acheteur de l'heure à 20 % des achats au plus, prix à 90 % ou plus du sommet depuis l'ouverture, volume des 5 dernières minutes au moins 1,5 fois la moyenne par 5 min des 25 minutes d'avant (ou depuis l'ouverture). Achat une minute après, stop 30 %, objectif 45 %, 45 min au plus, une heure de pause par jeton. Un seul réglage. Témoin, décrit seulement : la même règle avec moins de 20 copies. Exigé pour l'examen : 40 trades, net positif, positif sans les 3 meilleurs.
+
+Résultat : 652 trades, -10,9 % net (erreur type 3,3), 60 % de gagnants ; témoin 1 198 trades, -16,2 %. Rejetée. Les pertes viennent surtout d'effondrements complets.
+
+## Consultant 15, automatique (essai 18, écrit avant résultat, auto.py)
+Un modèle (LightGBM, réglages fixes) apprend sur des milliers de situations de jetons jeunes ce qu'un achat rapporte net de frais.
+- Situations : toutes les 10 min, mêmes jetons éligibles que l'essai 17 sans ses conditions d'achat (10 min à 6 h, 1 000 SOL, 50 SOL en 15 min).
+- Ce qu'il voit, toujours antérieur : prix, volumes, régularité, âge, taille, acheteurs et vendeurs, concentration, notes de portefeuilles, copies du nom en 1 h et 24 h, rang, passé du créateur, heure. Pas le texte des tweets.
+- Apprentissage 01/09 au 20/09. Choix sur 21/09 au 07/10 d'un couple parmi 9 : sorties (stop 30 %, objectif 45 %, 45 min), (30, 45, 15) ou (30, 100, 45) ; les 2 %, 1 % ou 0,5 % de situations les mieux notées, seuil calé sur les 3 derniers jours d'apprentissage, retirés de celui-ci. Un trade par jeton à la fois, une heure de pause. Le plus haut (moyenne - 1 erreur type par jour) avec 40 trades au moins.
+- Droit à l'examen : moyenne nette positive et positive sans les 3 meilleurs.
+- Examen unique, 20/08 au 31/08 : modèle réappris du 01/09 au 07/10, même couple. Réussite : 40 trades, moyenne - 1,65 erreur type positive, positive sans les 3 meilleurs, et un compte de 40 euros (mises de 20 % du solde, 3 places) qui finit à 80 ou plus.
+- Limite : ces jours ont servi à l'Entraîneur pour apprendre, et un modèle voisin y a déjà été essayé (essai 61).
