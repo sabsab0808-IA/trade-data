@@ -95,8 +95,9 @@ export class Copieur {
     const e = this.e, J = this.compteJour();
     for (const t of txs) {
       if (!t?.transaction?.signatures) continue; e.compteurs.webhook++; J.n++;
-      const k = t.transaction.message.accountKeys.map(x => x.pubkey ?? x);
-      for (const w of LISTE) if (k.includes(w)) {
+      const m = t.meta ?? {}, k = new Set([...t.transaction.message.accountKeys.map(x => x.pubkey ?? x), ...(m.loadedAddresses?.writable ?? []), ...(m.loadedAddresses?.readonly ?? []), ...[...(m.preTokenBalances ?? []), ...(m.postTokenBalances ?? [])].map(x => x.owner)]);      // un envoi de jetons ne cite le wallet que comme propriétaire
+      if (!LISTE.some(w => k.has(w))) J.inconnus = (J.inconnus ?? 0) + 1;
+      for (const w of LISTE) if (k.has(w)) {
         e.vu[w] = Math.max(e.vu[w] ?? 0, t.blockTime ?? 0); J.w[w] = (J.w[w] ?? 0) + 1; const exclu = e.exclus.includes(w);
         if (exclu && !e.pos.some(p => p.w === w)) continue;
         if (!lire(t, w).length) { this.neuf(t.transaction.signatures[0], w); continue; }      // ni échange PumpSwap, ni écriture
