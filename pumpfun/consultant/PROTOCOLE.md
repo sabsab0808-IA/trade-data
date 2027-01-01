@@ -62,3 +62,13 @@ c9 libre 15,25 euros (69 trades), c10 suiveur 35,67 (24), c11 rare 29,34 (30). T
 Toutes les 5 min, tous les pools officiels, 01/09 au 07/10, filtres du lot 4 : au moins 10 bons portefeuilles acheteurs en 1 h, leurs achats au moins 2 fois leurs ventes (en SOL), prix au moins 10 % plus haut qu'il y a 15 min, volume des 15 dernières minutes au moins 2 fois la moyenne des trois quarts d'heure précédents. Achat une minute après, stop 17 %, objectif 35 %, 30 min au plus, une heure de pause par jeton. Un seul réglage. La piste vient des mêmes jours : un bon résultat ne donne que le droit à l'examen du 20 au 31/08. Exigé : au moins 40 trades, gain moyen net positif et positif sans les 3 meilleurs.
 
 Résultat : 48 trades, -8,2 % net, -2,8 % avant frais. Rejetée, examen non ouvert.
+
+## Lot 5, écrit avant résultat : la recherche Twitter d'abord
+Demandes de Saber (01/01/2027, 23 h 53) : continuer la boucle, « bcq dans de la recherche de twitter ». Essais 14 à 16, les 13 échecs restent comptés.
+- Source gratuite : la fiche d'origine de chaque jeton (écrite à sa création) donne son lien X ; le texte et l'auteur du tweet viennent du lecteur public de X ; l'heure du tweet est dans son numéro. Pas de recherche de mentions dans le passé : c'est payant. Vues, j'aime et abonnés d'époque : introuvables gratuitement, donc non affichés (jamais les chiffres d'aujourd'hui).
+- Mesure de hype : combien de jetons du même nom ou symbole ont été créés en 1 h et 24 h avant la séance, et le rang de celui-ci. Et les jetons déjà lancés par le même créateur.
+- Jetons jeunes : pool officiel ouvert depuis 10 min à 6 h, 1 000 SOL de capitalisation, 50 SOL échangés en 15 min, volume irrégulier (règle habituelle dès 60 min d'âge). Six par séance : jusqu'à 3 avec un tweet lié, par nombre de copies en 24 h puis volume ; les plus échangés jusqu'à 5 ; le reste au hasard.
+- Trois séances par jour du 01/09 au 07/10, à 0, 14 et 19 h UTC plus 0 ou 1 h. Portefeuilles du lot 4 affichés aussi.
+- c12 Twitter pur, c13 Twitter confirmé par graphique et portefeuilles, sorties rapides, c14 hype rare, gros objectif. Au moins 40 trades, 15 pour c14.
+- À l'aveugle : ni date, ni adresse, mais le nom et le tweet sont visibles, sinon il n'y a rien à juger. Un Claude pourrait reconnaître un événement de 2026 : limite acceptée. Un tweet effacé depuis est noté « texte indisponible ».
+- Objectif et examen inchangés : 80 euros, puis 20/08 au 31/08 construit pareil, jamais montré.
