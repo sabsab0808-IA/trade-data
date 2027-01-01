@@ -1,0 +1,18 @@
+# Comment gagnent les très gros comptes (description, aucune règle)
+import duckdb,pandas as pd,numpy as np
+D='/root/w/data/';c=duckdb.connect(D+'g.db',read_only=True);c.execute(f"set memory_limit='7GB';set temp_directory='{D}d/tmp';attach '{D}p.db' as p (read_only)");pd.set_option('display.width',250);pd.set_option('display.max_columns',40)
+c.execute("create temp table z0 as select wid,sum(g) gain,sum(n) jetons from (select wid,sum(coalesce(ven,0)-coalesce(ach,0)) g,count(*) n from a group by 1 union all select b.wid,sum(coalesce(b.ven,0)-coalesce(b.ach,0)),0 from b group by 1) group by 1")
+c.execute("create temp table z as select wid from z0 where gain>300")
+c.execute("""create temp table u as select wid,pid,coalesce(a.ach,0)+coalesce(b.ach,0) ach,coalesce(a.ven,0)+coalesce(b.ven,0) ven,coalesce(a.n,0)+coalesce(b.n,0) n,least(a.ta,b.ta) ta,greatest(a.tv,b.tv) tv,b.ach courbe,coalesce(b.cr,false) cr,s1-s0 ds,s0.tc,
+ coalesce(a.kv,0)>coalesce(a.kb,0)*1.01 and b.wid is null sansachat,a.ta tp from (select * from a semi join z using(wid)) a full join (select * from b semi join z using(wid)) b using(wid,pid) left join s0 using(pid)""")
+c.execute("""create temp table w as select wid,count(*) jetons,sum(ven-ach) gain,sum(ach) ach,sum(ven-ach) filter(sansachat) g_sans,sum(ven-ach) filter(cr) g_cr,sum(ven-ach) filter(not sansachat and not cr and ds<=2) g_lanc,sum(ven-ach) filter(not sansachat and not cr and ds>2 and ta-tc<60000) g_min,
+ avg((ven<ach)::int) perd,median(ach) filter(ach>0) mise,median(tv-ta)/60000 duree,median(ta-tc)/60000 entree,sum(n) ordres,max(ven-ach) best,median(ven/ach-1) filter(ach>0 and not sansachat) rend from u group by 1""")
+print('tous',c.sql("select count(*) n,avg((gain>0)::int) gagnants,sum((gain>100)::int) g100,sum((gain>1000)::int) g1000,sum(gain) tot from z0 where jetons>=15").df().round(3).to_string())
+t=c.sql("select * from w where gain>300 order by gain desc").df().fillna({x:0 for x in('g_sans','g_cr','g_lanc','g_min')});t['type']=np.select([t.g_sans>.5*t.gain,t.g_cr>.5*t.gain,(t.g_lanc+t.g_cr)>.5*t.gain,t.entree<.1,t.ordres>56*1000,t.jetons<15,(t.g_min+t.g_lanc+t.g_cr)>.5*t.gain,t.duree<1],['1 jetons reçus sans achat vu','2 créateur','3 achat dans les 2 premiers blocs','3b achat dans les 6 s du lancement','4 robot >1000 ordres/jour','5 quelques coups (<15 jetons)','6 première minute','7 moins d une minute'],'8 le reste')
+print(len(t));print(t.groupby('type').agg(n=('wid','size'),gain=('gain','sum'),gain_med=('gain','median'),jetons=('jetons','median'),perd=('perd','median'),mise=('mise','median'),duree=('duree','median'),entree=('entree','median'),ordres=('ordres','median'),rend=('rend','median'),part_best=('best',lambda x:(x/t.loc[x.index,'gain']).median())).round(2).to_string())
+r=t[t.type.str[0]=='8'];r.to_parquet(D+'gros.parquet');print(r.head(12).round(2).to_string())
+
+print('part du gain',(t.groupby('type').gain.sum()/t.gain.sum()).round(3).to_dict())
+r=r[(r.n if 0 else r.jetons)>=15];print(len(r),r[['jetons','perd','mise','duree','entree','ordres','rend','gain']].describe(percentiles=[.25,.5,.75]).round(2).to_string());print('gain/achats',(r.gain/r.ach).median(),'sans meilleur jeton encore >0',(r.gain>r.best).mean())
+ids=','.join(map(str,r.wid));y=c.sql(f"select wid,pid,ven-ach g,ach,(tv-ta)/60000 du from u where wid in ({ids}) and ach>0 and not sansachat").df();y['r']=y.g/y.ach
+print('trades',len(y),'perdants',(y.g<0).mean(),'gain moyen des gagnants',y[y.g>0].r.median(),'perte médiane',y[y.g<0].r.median(),'durée gagnants/perdants',y[y.g>0].du.median(),y[y.g<0].du.median(),'part du gain dans les 5% meilleurs',y.g.nlargest(len(y)//20).sum()/y[y.g>0].g.sum())
