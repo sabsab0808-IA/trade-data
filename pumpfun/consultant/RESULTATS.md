@@ -32,3 +32,23 @@ Piste du 10 (au moins 10 bons portefeuilles acheteurs pendant une hausse) sur to
 
 **Bilan des 11 consultants : 580 trades, -6,1 % net en moyenne, contre -9,2 % pour un choix au hasard dans les mêmes séances.** Ils évitent une partie des mauvais jetons, pas assez pour payer les frais. 13 essais, 13 échecs. Aucun examen ouvert (août, décembre).
 Ordre du lot 4 : telecharge_portefeuilles, p2, e0, e1, seances4 (sel), serveur, bilan, bons.
+
+## Lot 5 : recherche Twitter, jetons ouverts depuis 10 min à 6 h (93 séances, sept. au 07/10)
+| Consultant | Style | Trades | Solde final | Net moyen par trade | Bat le hasard dans |
+|---|---|---|---|---|---|
+| 12 | Twitter pur | 31 | 3,64 | -31,1 % | 13 % des tirages |
+| 13 | Twitter confirmé par prix et portefeuilles | 39 | 18,58 | -12,2 % | 58 % |
+| 14 | hype rare, gros objectif | 22 | 3,50 | -48,3 % | 31 % |
+
+Matière disponible gratuitement : sur 748 fiches, 366 comptes X et 66 tweets précis ; 44 tweets lisibles parmi les jetons montrés. Pas de mentions ni de vues d'époque.
+Hype mesurée par les copies de nom (20 ou plus), sur tous les pools : 652 trades, 60 % de gagnants, mais -10,9 % net à cause des effondrements. Avec moins de copies : -16,2 %.
+
+## Consultant 15 : modèle automatique (situ.py, auto.py, audit15.py)
+| | Trades | Net moyen | Sans les 3 meilleurs | Compte de 40 € |
+|---|---|---|---|---|
+| Sélection, 21/09 au 07/10 (meilleur de 9 réglages) | 54 | +13,5 % (erreur type 5,7) | +9,1 % | 125 |
+| **Examen, 20/08 au 31/08, une lecture** | 36 | +2,5 % (erreur type 12,0) | -5,4 % | 36 |
+
+Échec : moins de 40 trades, négatif sans ses 3 meilleurs, compte sous 40. 18 essais, 18 échecs.
+Limite de l'examen : en août, les notes de portefeuilles ont moins de jours d'historique.
+Il ne reste plus de jours anciens complets, avec jetons neufs, pour confirmer un prochain consultant.

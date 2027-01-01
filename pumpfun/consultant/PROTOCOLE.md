@@ -92,3 +92,5 @@ Un modèle (LightGBM, réglages fixes) apprend sur des milliers de situations de
 - Limite : ces jours ont servi à l'Entraîneur pour apprendre, et un modèle voisin y a déjà été essayé (essai 61).
 
 Sélection : choix (30, 100, 45), 0,5 % : 54 trades, +13,5 % net (erreur type 5,7), +9,1 % sans les 3 meilleurs. Meilleur de 9 réglages, donc flatteur. Contrôles d'exécution (audit15.py) : +6,8 à +17,5 %. Droit à l'examen, ouvert une seule fois après ce commit. Le détail des contrôles d'exécution sera redonné sur l'examen, pour information.
+
+Résultat de l'examen (20/08 au 31/08, lu une fois) : 36 trades (40 exigés), +2,5 % net, erreur type 12,0, -5,4 % sans les 3 meilleurs, 17 % de pertes de plus de moitié, compte de 40 euros à 36. ÉCHEC. Août n'est plus neuf.
