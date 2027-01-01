@@ -3,12 +3,12 @@ import duckdb,numpy as np,numba as nb,pandas as pd,time
 T0=time.time();D='/root/w/data/';J=86400000
 c=duckdb.connect(D+'p.db',read_only=True);c.execute("set memory_limit='5GB'")
 G=lambda s:c.sql(s).fetchnumpy()
-NW=c.sql("select max(wid) from t").fetchone()[0]+1
+NW=c.sql("select max(wid) from t").fetchall()[0][0]+1
 # notes des portefeuilles : cumul par jour de dénouement
 ep=pd.read_parquet(D+'ep.parquet',columns=['wid','t1','a20','n20']);ep=ep[ep.a20*1e9>=1000]
 ep['j']=(ep.t1+20000)//J;ep['c']=ep.n20.clip(upper=1)
 g=ep.groupby(['wid','j']).c.agg(['size','sum']).reset_index().sort_values(['wid','j'])
-ck=(g.wid*100000+g.j).values.astype(np.int64);cn=g.groupby('wid')['size'].cumsum().values.astype(np.float64);cs=g.groupby('wid')['sum'].cumsum().values.astype(np.float64);del ep,g
+ck=g.wid.values.astype(np.int64)*100000+g.j.values.astype(np.int64);assert (np.diff(ck)>0).all();cn=g.groupby('wid')['size'].cumsum().values.astype(np.float64);cs=g.groupby('wid')['sum'].cumsum().values.astype(np.float64);del ep,g
 @nb.njit
 def note(w,j,ck,cn,cs):
     i=np.searchsorted(ck,w*100000+j)-1   # jours strictement avant j
@@ -122,7 +122,7 @@ def net(p0,p1,M=8*1.06/64):
     R=np.sqrt(16.4*p0*1e9);x=(M-.0005)/(1+fee(p0*1e9)+.005);k=(R/p0)*x/(R+x)/1.01
     R=np.sqrt(16.4*p1*1e9);y=R*k/(R/p1+k)*.99;return np.maximum(0,y*(1-fee(p1*1e9)-.005)-.0005)/M-1
 if __name__=='__main__':
-    P=c.sql("select max(pid) from t").fetchone()[0]+1
+    P=c.sql("select max(pid) from t").fetchall()[0][0]+1
     t0=c.sql("select pid,min(ts) t from t group by 1").df();t0p=np.zeros(P,np.int64);t0p[t0.pid.values]=t0.t.values
     mid=np.load(D+'mid.npy',mmap_mode='r');o=0;A=[];st=P//32+1
     for l in range(0,P,st):

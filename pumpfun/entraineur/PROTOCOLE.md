@@ -32,3 +32,8 @@ Chaque semaine : apprentissage sur tout le passé (depuis le 13/08) jusqu'à 3 j
 Au moins 100 trades, moyenne nette - 2,85 erreurs types par journée > 0, positive sans les 3 meilleurs trades, au moins 2 semaines sur 3 positives, mieux que le témoin (toutes les situations).
 Si réussite : proposer au Quant la confirmation du 05/10 au 08/10. Sinon : pas d'achat par ce modèle.
 Décrits sans servir à choisir : le même modèle sans les notes de portefeuilles, résultat avant frais, part de pertes de plus de 50 %, qualité du tri par tranche de note (rugs compris).
+
+## Mise au point (écrit avant l'examen)
+Premier passage annulé : les notes de portefeuilles étaient toutes vides (débordement d'entiers dans f1.py). Corrigé, puis relancé, rien d'autre changé. Donc 18 réglages lus en tout.
+Choix selon la règle prévue : **sortie H15, 0,3 % des situations les mieux notées** (340 trades, -0,3 % net, erreur type 1,9). Il ne gagne déjà pas en mise au point.
+L'examen porte sur le 14/09 au 04/10, période déjà lue par d'autres règles du projet.
