@@ -39,3 +39,9 @@ Mêmes jours de septembre à octobre, mais à d'autres heures que le lot 2 (4 h,
 - c7 rare : seulement les deux figures désignées par les consultants 4 à 6, 15 à 30 trades attendus ; pour lui seul, le minimum passe de 40 à 15 trades.
 - c8 très court : achat de panique ou d'élan, sortie en 5 à 15 min.
 Même objectif et même examen.
+
+## Lot 3, résultat (97 séances)
+c7 rare 37,55 euros (30 trades), c8 très court 21,82 (55 trades). Deux échecs, huit en tout. Aucun n'a droit à l'examen, qui reste fermé.
+
+## Piste de c7 vérifiée à grande échelle (essai 9, règle écrite avant résultat, purge.py)
+Toutes les 5 min, tous les pools officiels, 01/09 au 07/10 : au moins 6 h d'âge, 1 000 SOL de capitalisation, 1 000 SOL échangés en 1 h, volume irrégulier (écart relatif par 5 min d'au moins 0,35), prix au plus à 40 % du plus haut de 24 h, clôtures de la dernière heure dans une bande de 25 %. Achat une minute après, stop 20 %, objectif 55 %, 240 min au plus, puis une heure de pause par jeton. Un seul réglage. Le mois de septembre a inspiré la règle, donc un bon résultat ne vaudrait que le droit à l'examen d'août ; gain moyen net positif et positif sans les 3 meilleurs exigés.
