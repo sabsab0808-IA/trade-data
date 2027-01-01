@@ -17,3 +17,16 @@ Apprentissage : 10/08 au 10/09. Seuil de refus : les 25 % les plus mal notés du
 ## Défaut trouvé avant la mise en ligne
 Le nombre d'échanges, mesure la plus utile du filtre, ne comptait que ceux de 0,01 SOL ou plus. DexScreener les compte tous, et sur 6 jetons relevés en direct la part de 0,01 SOL ou plus va de 0 à 91 %. Ce filtre ne marcherait donc pas en direct comme dans l'examen.
 Correction, écrite avant de relire : je retélécharge les échanges, je compte tous les échanges quelle que soit leur taille, et j'ajoute la part d'achats, comme l'Entraîneur. Rien d'autre ne change. C'est une deuxième lecture de la même période, et c'est elle qui décide, même si elle est moins bonne.
+
+## Deuxième lecture, celle qui décide (01/01/2027)
+| 14/09 au 04/10 | sans filtre | avec filtre |
+|---|---|---|
+| Étape 1, 40 à 80 | 23,1 %, -20,5 % par trade | **35,9 %, -4,0 % par trade** |
+| Agressif, 40 à 250 | 3,5 %, -42,9 % par trade | **8,2 %, -5,7 % par trade** |
+321 signaux gardés sur 1 487, soit environ 15 par jour. Étape 1 selon les jours de départ : 22, 35, 38 et 55 %. Les deux conditions sont remplies : essai en direct. Mais 35,9 % reste sous les 50 % d'un jeu équitable : il revient en moyenne 31 euros sur 40. Le chiffre est optimiste (période déjà vue, deux lectures).
+
+## Robot « Étapes filtré », version 1 (fictif, compte à part), écrit avant sa mise en ligne
+- Étape 1 (40 à 80) : règle d'Étapes v1, plus le filtre. Étape 2 (80 à 250) : entrée et sorties d'Agressif v1 (x3, -40 %, 6 h), plus le filtre ; ses chances en partant de 80 n'ont pas été mesurées.
+- Un jeton refusé n'est pas réexaminé avant 2 h. Si la mesure ou le filtre manque, pas d'achat.
+- Le filtre (filtre.json, sha256 1190e92de3cfcd9a6125b0bdb52b1301fc963c82f1a67e2a5774bac013af9b59) est lu une fois sur ce dépôt public, vérifié, puis gardé par le robot.
+- Preuve et abandon : mêmes règles qu'ETAPES.md (37 réussites sur 50 ; abandon à 5 ou moins sur 20). Comparaison avec Étapes v1, qui tourne en même temps : description seulement.
