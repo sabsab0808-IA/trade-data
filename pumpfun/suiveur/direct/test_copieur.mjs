@@ -10,7 +10,7 @@ const comptes = () => [pool(R.virt * 1e9), jeton(R.b * 1e6), jeton(R.q * 1e9)];
 const tx = (sig, dk, dq, o = {}) => ({slot: 100, blockTime: T, meta: {err: o.err ?? null, preTokenBalances: bal(0, 0), postTokenBalances: bal(dk, dq)}, transaction: {signatures: [sig], message: {accountKeys: o.brut ? [W, 'uw', 'vb', 'vq'] : [W, 'uw', 'vb', 'vq'].map(pubkey => ({pubkey}))}}});
 const bal = (dk, dq) => [[1, MINT, W, 5e6 + dk, 6], [2, MINT, P, 1e8 - dk, 6], [3, SOL, P, 200 + dq, 9]].map(([accountIndex, mint, owner, n, decimals]) => ({accountIndex, mint, owner, uiTokenAmount: {amount: String(Math.round(n * 10 ** decimals)), decimals}}));
 let T = 1e9, sigs = [], txs = {}, panne = false, appels = 0;
-const src = {now: () => T, rpc: async l => { appels++; if (panne) return null; return l.map(([m, p]) => m === 'getSignaturesForAddress' ? (p[0] === W ? (i => i < 0 ? [...sigs] : sigs.slice(0, i))(sigs.findIndex(s => s.signature === p[1].until)) : []) : m === 'getTransaction' ? txs[p[0]] ?? null : {context: {slot: 103}, value: comptes()}); }};
+const src = {now: () => T, rpc: async l => { appels++; if (panne) return null; return l.map(([m, p]) => m === 'getSignaturesForAddress' ? (p[0] === W ? (i => i < 0 ? [...sigs] : sigs.slice(0, i))(sigs.findIndex(s => s.signature === p[1].until)) : []) : m === 'getTransaction' ? txs[p[0]] ?? null : {context: {slot: 103}, value: Array.from({length: p[0].length / 3}, comptes).flat()}); }};
 const ajoute = (sig, dk, dq, o = {}) => { txs[sig] = o.absent ? undefined : tx(sig, dk, dq, o); sigs.unshift({signature: sig, blockTime: o.bt ?? T, slot: 100, err: o.err ?? null}); };
 // lecture d'une transaction
 let x = lire(tx('a', 1000, 2), W); assert.equal(x.length, 1); assert.equal(x[0].dk, 1000); assert.ok(Math.abs(x[0].sol - 2) < 1e-9); assert.deepEqual(x[0].comptes, [P, 'vb', 'vq']);
@@ -21,9 +21,9 @@ let r = reserves(comptes(), 6); assert.ok(Math.abs(r.q - 217.5) < 1e-6 && r.b ==
 const ar = vente(r, achat(r, 8 / 59)) / (8 / 59) - 1; assert.ok(ar < -.045 && ar > -.07, ar); assert.equal(reserves([null, 1, 2], 6), null);
 // démarrage : l'historique n'est pas copié, le wallet actif devient titulaire
 const e = neuf(T), c = new Copieur(src, e); ajoute('vieux', 1000, 2);
-for (let i = 0; i < 4; i++) { await c.pas(); T += 3; } assert.deepEqual(e.titulaires, [W]); assert.equal(e.pos.length, 0);
+for (let i = 0; i < 30; i++) { await c.pas(); T += 3; } assert.deepEqual(e.titulaires, [W]); assert.equal(e.pos.length, 0);
 // achat copié, pas deux fois
-ajoute('s1', 1000, 2); T += 1; await c.pas(); assert.equal(e.pos.length, 1); assert.equal(e.pos[0].retard.slots, 3); assert.equal(e.pos[0].retard.s, 1); assert.equal(e.solde, 32);
+ajoute('s1', 1000, 2); T += 1; await c.pas(); assert.equal(e.pos.length, 1); assert.equal(e.pos[0].retard.slots, 3); assert.equal(e.pos[0].retard.s, 1); assert.equal(e.solde, 36);
 T += 3; await c.pas(); assert.equal(e.pos.length, 1);
 ajoute('s2', 1000, 2); T += 1; await c.pas(); assert.equal(e.pos[0].achete, 2000);                                      // il renforce : pas de second achat
 ajoute('s3', -400, -1); await c.pas(); assert.equal(e.pos.length, 1); R.q = 300;                                         // 20 % vendus : on garde
@@ -45,11 +45,25 @@ const avant = appels, t = tx('w1', 1000, 2, {brut: true}); await c.pousse([t]); 
 T += 86401; await c.surveille(); assert.equal(e.pos.length, 0); assert.equal(e.trades.at(-1).sortie.motif, '24 h');
 // plancher et places
 e.solde = 20; ajoute('x1', 1000, 2); await c.pas(); assert.equal(e.pos[0].compte, false); assert.equal(e.solde, 20);
-e.pos = [40, 32, 24].slice(1).map((_, i) => ({w: W, mint: 'm' + i, compte: true, val: 7.6})); e.solde = 24; ajoute('x2', 1000, 2); await c.pas();   // 3e place utilisable : la valeur compte, pas l'argent libre
-assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, true); assert.equal(e.solde, 16);
-// un seul compte pour tous les wallets : 3 places en tout, la 4e copie est suivie hors compte
-e.pos = ['A', 'B', 'C'].map((w, i) => ({w, mint: 'n' + i, compte: true, val: 8})); e.solde = 16; ajoute('x3', 1000, 2); await c.pas();
-assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, false); assert.equal(e.solde, 16); assert.equal(c.valeur(), 40); e.pos = [];
+e.pos = Array.from({length: 9}, (_, i) => ({w: W, mint: 'm' + i, compte: true, val: 3.8})); e.solde = 4; ajoute('x2', 1000, 2); await c.pas();   // 10e place utilisable : la valeur compte, pas l'argent libre
+assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, true); assert.equal(e.solde, 0);
+// un seul compte pour tous les wallets : 10 places en tout, la 11e copie est suivie hors compte
+e.pos = Array.from({length: 10}, (_, i) => ({w: 'w' + i, mint: 'n' + i, compte: true, val: 2})); e.solde = 20; ajoute('x3', 1000, 2); await c.pas();
+assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, false); assert.equal(e.solde, 20); assert.equal(c.valeur(), 40);
+// un jeton déjà dans le compte par un autre wallet : copie suivie hors compte
+e.pos = [{w: LISTE[1], mint: MINT, compte: true, val: 4}]; e.solde = 36; ajoute('x4', 1000, 2); await c.pas(); assert.equal(e.pos.length, 2); assert.equal(e.pos[1].compte, false); assert.equal(e.solde, 36); e.pos = [];
+// message sans échange PumpSwap : compté pour le quota, rien à traiter ni à enregistrer
+c.change = false; const bruit = tx('b1', 0, 0, {brut: true}), rec = c.compteJour().n; await c.pousse([bruit]); assert.equal(e.attente.length, 0); assert.equal(c.change, false); assert.equal(e.jour.n, rec + 1);
+// beaucoup d'ordres d'un coup : tous traités sans attendre le réveil suivant
+await c.pousse(Array.from({length: 20}, (_, i) => tx('z' + i, i % 2 ? -1000 : 1000, i % 2 ? -2 : 2, {brut: true}))); assert.equal(e.attente.length, 0); assert.equal(e.pos.length, 0);
+// quota : le wallet trop bavard est retiré, puis les 10 plus bavards si le total du jour dépasse 25 000
+e.jour = {j: Math.floor(T / 86400), n: 1500, w: {[W]: 1001, [LISTE[1]]: 499}}; c.quota(); assert.deepEqual(e.exclus, [W]); e.revu = 0; c.revoit(); assert.ok(!e.titulaires.includes(W));
+e.jour = {j: Math.floor(T / 86400), n: 25001, w: Object.fromEntries(LISTE.slice(1, 40).map((w, i) => [w, 900 - i]))}; c.quota(); assert.equal(e.exclus.length, 11); assert.ok(e.exclus.includes(LISTE[10]) && !e.exclus.includes(LISTE[11])); c.quota(); assert.equal(e.exclus.length, 11);
+e.exclus = []; c.revoit();
+// positions nombreuses : toutes revues, 33 par appel
+e.pos = Array.from({length: 70}, (_, i) => ({w: W, mint: 'q' + i, comptes: ['a', 'b', 'c'], dec: 6, t0: T, k: 1000, val: 0, compte: false})); const ap = appels; await c.surveille(); assert.equal(appels, ap + 1); assert.ok(e.pos.every(p => p.val > 0)); e.pos = [];
+// lecture de secours : au plus 2 wallets par passage quand le webhook pousse déjà
+e.titulaires = [...LISTE]; for (const w of LISTE) e.dernier[w] ??= ''; e.revu = T; c.pousse_actif = true; let demandes = 0; const vrai = src.rpc; src.rpc = async l => { demandes += l.filter(x => x[0] === 'getSignaturesForAddress').length; return vrai(l); }; await c.pas(); assert.equal(demandes, 2); src.rpc = vrai; c.pousse_actif = false; e.titulaires = [W];
 // état enregistré par l'ancienne version (un compte par wallet, aucun trade) : repart sur un compte de 40 €
 const vieil = {...neuf(T), comptes: {[W]: 40}}; delete vieil.solde; new Copieur(src, vieil); assert.equal(vieil.solde, 40); assert.equal(vieil.comptes, undefined);
 JSON.parse(JSON.stringify(e)); assert.equal(bilan([]).copies, 0); assert.equal(bilan(e.trades).copies, e.trades.length); assert.ok(e.titulaires.includes(W));

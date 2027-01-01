@@ -1,12 +1,10 @@
-// Copieur FICTIF en direct (règle S6, PROTOCOLE_DIRECT.md). Aucune clé de portefeuille, aucun ordre réel : lecture de la chaîne seulement.
+// Copieur FICTIF en direct (règle S7, PROTOCOLE_DIRECT.md). Aucune clé de portefeuille, aucun ordre réel : lecture de la chaîne seulement.
 import {pool_officiel} from '../../twitter/eclaireur.js';
+import {LISTE} from './wallets.js';
 export const SOL = 'So11111111111111111111111111111111111111112';
-export const LISTE = ['AYFyHBnPBh67Sz5cuhmExvFuaow32SDJB8vk64buzBCi', '7pk7PF2KUKifeeyBv1UkRtoM3KtC9axCV7pxT86NtWuo', '25eSQFadkcPsX81ySndLhNNCmvSw2Ebg13yxodZW4TAC', 'GRpPHyv7tENjTVVtepSdigQy2X85ijrLR5hjt86LdMpE',
-  'D6hps66GcL4gfadx5tWQGfFN2wNNoXNma3cjG9y17irk', 'ErTuW1rN4KAmAGeNgb8m8YmaW2sXG6UHbBZjLyLh9oww', 'GtFS8qzmeWhWGA9xNhFgcsW2mMmy8583rcm3yHTMVQ5i', 'Gjc5SgNYHNxiToFn9kQfgDszTzhtXYSdUK5YNURATuny',
-  'EN2yB1zYU8YzYtVverjE31p3yk1JLRRWevJkEEZUHG3B', '9e8UywuYvxtcd7oBVgQcAj6YFXePDcNNoZeWWmjAFZHS', 'AuxPMz3QDEQhhDwKR6pLPN7XEbKvwsQzWmTbVekwd7Yf', 'CdUWx4jQ89FtLpJ5CbdwsqyxND99U7R4FgoH7eRDawXu',
-  'GmAa9fMfpxN5GWwAhFb9JdhB6GDGm3qmKXcGCqjU1J18', 'DS2CiZqmpxdPCN9aeSW1bHwPJtNoxqQT9joJaexKrtLt', '87wEDRfqH7URvV55mHWHu2gX4NJHJUY9CwRA1qu55uBR'];
-export const CFG = {sol_eur: 59, depart: 40, mise: 8, places: 3, plancher: 28, titulaires: 4, actif: 48 * 3600, min_sol: .05, min_mc: 1000, tard: 20, duree: 86400, glissement: .01, service: .005, reseau: .0005};
-export const neuf = now => ({fictif: true, regle: 'S6', debut: now, solde: CFG.depart, titulaires: [], vu: {}, dernier: {}, attente: [], fait: [], pos: [], trades: [], signaux: [], compteurs: {passages: 0, rpc_ok: 0, rpc_refus: 0, lus: 0, trop_tard: 0, perdus: 0, webhook: 0}, n: 0, revu: 0});
+export {LISTE};
+export const CFG = {sol_eur: 59, depart: 40, mise: 4, places: 10, plancher: 28, secours: 2, max_wallet: 1000, max_jour: 25000, actif: 48 * 3600, min_sol: .05, min_mc: 1000, tard: 20, duree: 86400, glissement: .01, service: .005, reseau: .0005};
+export const neuf = now => ({fictif: true, regle: 'S7', debut: now, solde: CFG.depart, exclus: [], jour: null, titulaires: [], vu: {}, dernier: {}, attente: [], fait: [], pos: [], trades: [], signaux: [], compteurs: {passages: 0, rpc_ok: 0, rpc_refus: 0, lus: 0, trop_tard: 0, perdus: 0, webhook: 0}, n: 0, revu: 0});
 const PALIERS = [[98240, .003], [49120, .0055], [19650, .0085], [9820, .0095], [4420, .01], [2460, .011], [1470, .0115], [420, .012], [0, .0125]];
 export const frais = mc => PALIERS.find(p => mc >= p[0])[1];
 /** r : {b: jetons du pool, q: SOL effectifs du pool}, déjà en unités entières. */
@@ -53,9 +51,16 @@ export class Copieur {
   valeur() { return this.e.solde + this.e.pos.filter(p => p.compte).reduce((s, p) => s + p.val, 0); }
   revoit() {
     const e = this.e, now = this.src.now();
-    const l = LISTE.filter(w => now - (e.vu[w] ?? 0) <= CFG.actif).slice(0, CFG.titulaires);
+    const l = LISTE.filter(w => !e.exclus.includes(w) && now - (e.vu[w] ?? 0) <= CFG.actif);
     if (l.join() !== e.titulaires.join()) { e.titulaires = l; this.change = true; }
     e.revu = now;
+  }
+  /** Messages reçus dans la journée UTC ; le retrait ne dépend que de leur nombre. */
+  compteJour() { const e = this.e, j = Math.floor(this.src.now() / 86400); if (e.jour?.j !== j) e.jour = {j, n: 0, w: {}}; return e.jour; }
+  quota() {
+    const e = this.e, J = this.compteJour(), l = Object.entries(J.w).filter(([w]) => !e.exclus.includes(w)).sort((a, b) => b[1] - a[1]);
+    const x = l.filter(y => y[1] > CFG.max_wallet); if (J.n > CFG.max_jour && !J.coupe) { J.coupe = true; x.push(...l.filter(y => !x.includes(y)).slice(0, 10)); }
+    if (x.length) { e.exclus.push(...x.map(y => y[0])); e.titulaires = e.titulaires.filter(w => !e.exclus.includes(w)); this.change = true; }
   }
   async pas() {
     const e = this.e; e.compteurs.passages++;
@@ -63,7 +68,8 @@ export class Copieur {
     const neufs = LISTE.filter(w => !(w in e.dernier));
     const autres = LISTE.filter(w => !e.titulaires.includes(w) && !neufs.includes(w) && !e.pos.some(p => p.w === w));
     const suivis = LISTE.filter(w => (e.titulaires.includes(w) || e.pos.some(p => p.w === w)) && !neufs.includes(w));
-    const lus = neufs.length ? neufs.slice(0, 5) : [...suivis, ...(autres.length ? [autres[e.n++ % autres.length]] : [])];
+    const tour = LISTE.filter(w => suivis.includes(w) || !e.exclus.includes(w));      // avec le webhook : simple filet, à tour de rôle
+    const lus = neufs.length ? neufs.slice(0, 5) : this.pousse_actif ? Array.from({length: Math.min(CFG.secours, tour.length)}, () => tour[e.n++ % tour.length]) : [...suivis, ...(autres.length ? [autres[e.n++ % autres.length]] : [])];
     const S = await this.rpc(lus.map(w => ['getSignaturesForAddress', [w, {limit: 25, commitment: 'confirmed', ...(e.dernier[w] ? {until: e.dernier[w]} : {})}]]));
     lus.forEach((w, i) => {
       const s = S[i]; if (!s) return;
@@ -77,23 +83,30 @@ export class Copieur {
     if (neufs.length <= 5 && LISTE.every(w => w in e.dernier) && (this.src.now() - e.revu > 3600)) this.revoit();
     await this.traite();
   }
+  neuf(sig, w) { const f = this.e.fait, id = sig.slice(0, 20) + w.slice(0, 5); if (f.includes(id)) return false; f.push(id); if (f.length > 3000) f.splice(0, f.length - 3000); return true; }
   ajoute(sig, w, bt, slot, tx = null) {
-    const id = sig + w; if (this.e.fait.includes(id)) return;
-    this.e.fait.push(id); this.e.fait.splice(0, this.e.fait.length - 300);
+    if (!this.neuf(sig, w)) return;
     this.e.attente.push({sig, w, bt, slot, vu: this.src.now(), tx}); this.change = true;
   }
   /** Transactions poussées par le webhook : même chemin, sans attendre la lecture suivante. */
   async pousse(txs) {
-    const e = this.e;
+    const e = this.e, J = this.compteJour();
     for (const t of txs) {
-      if (!t?.transaction?.signatures) continue; e.compteurs.webhook++;
+      if (!t?.transaction?.signatures) continue; e.compteurs.webhook++; J.n++;
       const k = t.transaction.message.accountKeys.map(x => x.pubkey ?? x);
-      for (const w of LISTE) if (k.includes(w)) { e.vu[w] = Math.max(e.vu[w] ?? 0, t.blockTime ?? 0); if (e.titulaires.includes(w) || e.pos.some(p => p.w === w)) this.ajoute(t.transaction.signatures[0], w, t.blockTime, t.slot, t); }
+      for (const w of LISTE) if (k.includes(w)) {
+        e.vu[w] = Math.max(e.vu[w] ?? 0, t.blockTime ?? 0); J.w[w] = (J.w[w] ?? 0) + 1; const exclu = e.exclus.includes(w);
+        if (exclu && !e.pos.some(p => p.w === w)) continue;
+        if (!lire(t, w).length) { this.neuf(t.transaction.signatures[0], w); continue; }      // ni échange PumpSwap, ni écriture
+        if (!exclu && !e.titulaires.includes(w)) e.titulaires.push(w);
+        this.ajoute(t.transaction.signatures[0], w, t.blockTime, t.slot, t);
+      }
     }
     await this.traite();
   }
-  async traite() {
-    const e = this.e; if (!e.attente.length) return;
+  async traite() { for (let n = -1; this.e.attente.length && this.e.attente.length !== n;) { n = this.e.attente.length; await this.lot(); } }
+  async lot() {
+    const e = this.e;
     const lot = e.attente.slice(0, 8), manque = lot.filter(a => !a.tx);
     const T = await this.rpc(manque.map(a => ['getTransaction', [a.sig, {encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 0}]]));
     manque.forEach((a, i) => { a.tx = T[i]; });
@@ -120,7 +133,7 @@ export class Copieur {
       const s = {t: now, w: a.w, mint: o.mint, sol: o.sol, retard, sig: a.sig};
       const r = lu?.r, motif = !r ? 'prix illisible' : !(retard.s <= CFG.tard) ? 'trop tard' : mc(r) < CFG.min_mc ? 'trop petit' : null;
       e.signaux.push({...s, motif}); if (motif) { if (motif === 'trop tard') e.compteurs.trop_tard++; return; }
-      const compte = this.valeur() >= CFG.plancher && e.solde >= CFG.mise && e.pos.filter(x => x.compte).length < CFG.places;
+      const compte = this.valeur() >= CFG.plancher && e.solde >= CFG.mise && e.pos.filter(x => x.compte).length < CFG.places && !e.pos.some(x => x.compte && x.mint === o.mint);
       const k = achat(r, CFG.mise / CFG.sol_eur); if (compte) e.solde -= CFG.mise;
       e.pos.push({w: a.w, mint: o.mint, pool: o.pool, comptes: o.comptes, dec: o.dec, t0: now, bt: a.bt, k, compte, achete: o.dk, vendu: 0, px0: r.q / r.b, mc0: mc(r), px_lui: o.sol / Math.abs(o.dk), retard, val: vente(r, k) * CFG.sol_eur});
     } else if (p) {
@@ -137,10 +150,11 @@ export class Copieur {
   }
   /** Toutes les minutes : valeur des positions, sorties en attente et 24 h. */
   async surveille() {
-    const e = this.e, now = this.src.now(), l = e.pos.slice(0, 20); if (!l.length) return;
-    const r = await this.rpc(l.map(p => ['getMultipleAccounts', [p.comptes, {encoding: 'base64', commitment: 'confirmed'}]]));
+    const e = this.e, now = this.src.now(), l = [...e.pos], G = []; if (!l.length) return;
+    for (let i = 0; i < l.length; i += 33) G.push(l.slice(i, i + 33));       // 100 comptes au plus par appel
+    const r = await this.rpc(G.map(g => ['getMultipleAccounts', [g.flatMap(p => p.comptes), {encoding: 'base64', commitment: 'confirmed'}]]));
     l.forEach((p, i) => {
-      const x = r[i] && reserves(r[i].value, p.dec); if (!x) return;
+      const g = r[Math.floor(i / 33)], x = g?.value && reserves(g.value.slice(i % 33 * 3, i % 33 * 3 + 3), p.dec); if (!x) return;
       p.val = vente(x, p.k) * CFG.sol_eur; this.change = true;
       if (now - p.t0 >= CFG.duree) p.sortir ??= {motif: '24 h'};
       if (p.sortir) this.ferme(p, x, now);

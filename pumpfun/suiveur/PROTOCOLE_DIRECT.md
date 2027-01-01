@@ -36,3 +36,17 @@ Saber veut un copieur : il tourne en fictif avec les wallets les plus proches de
 Les deux nœuds Solana publics refusent les appels du robot depuis Cloudflare (403 et 429). Le copieur attend donc une clé Helius gratuite : Helius pousse alors chaque échange dès sa confirmation, sans lecture toutes les 3 s. Aucune règle d'achat ou de vente ne change.
 Le plancher de 28 € regarde la valeur du compte (argent libre + positions), pour que les 3 places servent. SOL compté au cours fixe de 59 €. Corrigé avant tout trade.
 Coupure du robot de plus de 10 minutes (limite gratuite de Cloudflare, par exemple) : les copies ouvertes avant et fermées après sont exclues du jugement. Écrit avant tout trade, le 31/12/2026.
+
+## Copieur élargi (S7), écrit le 01/01/2027 avant tout trade
+Saber (01/01, 2h41) : suivre beaucoup de traders, trouvés sur des sites de suivi pour leurs gros gains, et faire beaucoup de copies. S7 remplace S6, qui s'arrête sans aucune copie (aucun résultat vu). 7e essai du Suiveur.
+- Liste (137 wallets, wallets.csv), lue le 01/01/2027 vers 2h45 :
+  - GMGN, classements 30 jours (Tous et Smart Money) : gain positif sur 30 jours ET sur 7 jours, au moins 20 achats et au plus 4 500 échanges en 30 jours (au-delà : robots, et trop de messages pour l'offre gratuite) : 79 ;
+  - Kolscan : gain positif sur le mois ET la semaine, entre 20 et 1 500 positions sur le mois : 47, dont 4 déjà chez GMGN ;
+  - les 15 wallets de S5.
+- Ces gains affichés sont passés et choisis après coup : ils ne prouvent rien (S1 : -42,7 % avec ce genre de choix). Seules les copies d'après la mise en ligne comptent.
+- Suivis : tous les wallets de la liste ayant échangé depuis moins de 48 h.
+- Mêmes règles d'achat et de vente que S6 (PumpSwap seul, capitalisation >= 1 000 SOL, il vend 50 % ou 24 h, trop tard après 20 s).
+- Compte unique de 40 € : 4 € par copie, 10 places, plancher 28 € (aller-retour type : -6,4 % à 4 €, -5,8 % à 8 €, -7,8 % à 2 €). Au plus une copie par jeton dans le compte. Toutes les copies hors compte sont suivies, à 4 € aussi, et comptent dans le jugement.
+- Quota Helius (1 million par mois) : un wallet qui envoie plus de 1 000 messages dans la journée UTC est retiré ; si le total du jour dépasse 25 000, les 10 plus bavards le sont aussi. Retrait décidé sur le nombre de messages, jamais sur le résultat ; ses copies ouvertes vont jusqu'à leur sortie et restent comptées.
+- Jugement : comme S6 (un seul examen, >= 100 copies fermées et >= 14 jours, seul l'ensemble est jugé, positif sans les 3 meilleures, coupures exclues), seuil 5 % partagés entre 7 essais : 3,19 erreurs types à 14 jours, 2,89 à 30 jours. Confirmation : 14 nouveaux jours et 100 nouvelles copies, seuil 2,16.
+- Les gains par wallet affichés servent d'idées pour le Quant, jamais de preuve.
