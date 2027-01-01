@@ -1,6 +1,6 @@
 // Consultant 16 FICTIF : un modèle note chaque jeton jeune sur ses bougies d'une minute, et achète les rares très bien notés.
 // Règles : ../PROTOCOLE.md. Ni portefeuille, ni clé, ni ordre réel. Vit dans l'objet de l'Éclaireur et relit sa dernière recherche.
-export const MODELE = {url: 'https://raw.githubusercontent.com/sabsab0808-ia/trade-data/4a7ce0ed728944d2b9ac86bd37c46344ce287d08/pumpfun/consultant/direct/modele.json', sha: 'ecafede6aa8ae162664c688dc4d5f305b83c0921a27d35528ea38ce5d60eb7c6'};
+export const MODELE = {url: 'https://raw.githubusercontent.com/sabsab0808-ia/trade-data/e9af9c204dcaf3b453691d6ab7c18f184fc35c13/pumpfun/consultant/direct/modele.json', sha: 'ecafede6aa8ae162664c688dc4d5f305b83c0921a27d35528ea38ce5d60eb7c6'};
 export const CFG = {version: 2, depart: 40, but: 80, plancher: 5, part: .2, mise_min: 3, places: 3, stop: .7, cible: 2, duree: 2700, pause: 3600, frais_apres: 2.5, attente_max: 45,
   age: [600, 21660], cap: 1000, v15: 50, v5: 5, pas: 600, essais: 4, par_passage: 2, service: .005, glissement: .01, reseau_sol: .0005};
 const PALIERS = [[98240, .003], [49120, .0055], [19650, .0085], [9820, .0095], [4420, .01], [2460, .011], [1470, .0115], [420, .012], [0, .0125]];
