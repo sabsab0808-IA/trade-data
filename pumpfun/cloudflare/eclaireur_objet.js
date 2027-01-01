@@ -6,6 +6,7 @@ import {Testeurs, bilan, neuf as neufTesteurs} from '../twitter/testeurs.js';
 import {Agressif, neuf as neufAgressif} from '../agressif/agressif.js';
 import {Etapes, neuf as neufEtapes} from '../agressif/etapes.js';
 import {prepare, historique, coupure} from './historique.js';
+import {Avis} from './avis.js';
 const DUREE = Infinity, LISTES = ['trades', 'signaux', 'courbe'], LISTES_A = ['trades', 'tentatives'];
 export class EclaireurFictif {
   constructor(ctx, env) {
@@ -31,6 +32,8 @@ export class EclaireurFictif {
     this.ee = le.length ? JSON.parse(le[0].j) : neufEtapes(Date.now() / 1000);
     for (const n of LISTES_A) this.ee[n] = [];
     this.etapes = new Etapes(this.src, this.ee, this.robot);
+    this.avis = new Avis(s); const essaie = this.src.essaie.bind(this.src);      // avis du juge : noté, jamais suivi
+    this.src.essaie = async (...a) => { const r = await essaie(...a); try { this.avis.retient(r); } catch {} return r; };
   }
   etats() { return [[this.e, 1, 'lignes', LISTES], [this.et, 2, 'lignes_t', LISTES], [this.ea, 3, 'lignes_a', LISTES_A], [this.ee, 4, 'lignes_e', LISTES_A]]; }
   sauve() {
@@ -54,11 +57,14 @@ export class EclaireurFictif {
     if (this.fini()) return;
     const t = Date.now(); this.occupe = true;
     for (const e of [this.e, this.et, this.ea, this.ee]) coupure(e, t / 1000);
-    let vu = null;
+    let vu = null; const quatre = [this.e, this.et, this.ea, this.ee];
+    try { await this.avis.charge(); } catch (x) { this.src.note('juge', x); }
+    this.avis.avant(quatre);
     try { this.robot.vu = null; await this.robot.pas(); vu = this.robot.vu; } catch (x) { this.src.note('passage', x); }
     try { await this.testeurs.pas(); } catch (x) { this.src.note('testeurs', x); }
     try { await this.agressif.pas(vu); } catch (x) { this.src.note('agressif', x); }
     try { await this.etapes.pas(vu); } catch (x) { this.src.note('etapes', x); }
+    try { this.avis.apres(quatre); } catch (x) { this.src.note('juge', x); }
     try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, t + 10000)); }
   }
   async fetch(req) {
