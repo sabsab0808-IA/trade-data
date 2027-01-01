@@ -136,3 +136,6 @@ Mise en ligne si cette moyenne est positive sur chacune des deux périodes. Sino
 
 Résultat de l'essai 24 (moyenne de 8 tirages) : 21/09-07/10, 72 trades, +8,8 % net (erreur type 6,9), compte 103 ; 20/08-31/08, 35 trades, -0,5 % net (erreur type 10,1), compte 32. La deuxième période n'est pas positive : condition NON remplie. Pas de mise en ligne sur cette seule base, et aucun autre réglage essayé sur ces jours.
 Version 2 préparée quand même, non installée : sha256 ecafede6aa8ae162664c688dc4d5f305b83c0921a27d35528ea38ce5d60eb7c6, seuil 0.08976751361340013. Elle ne part que si Saber choisit de la lancer malgré la condition manquée. Le reste de la règle du consultant 16 (compte, sorties, frais, lecture unique à 100 trades et 14 jours) ne change pas et remplace le modèle de la version 1. Total : 24 essais.
+
+## Décision de lancement (02/01/2027, avant tout trade)
+Consultant 16 version 2 lancé en direct, en fictif, MALGRÉ la condition manquée de l'essai 24 (-0,5 % sur 20/08-31/08). Choix du coordinateur du projet, pas de Saber, qui laisse la création de robots fictifs à notre choix. La règle et le modèle (sha256 ecafede6…) restent figés ; une seule lecture qui compte, à 100 trades fermés et 14 jours au moins. Le compte commence à l'installation par l'Exécuteur, après la reprise des autres robots et si la limite gratuite laisse de la marge.
