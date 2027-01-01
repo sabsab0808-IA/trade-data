@@ -10,3 +10,10 @@ Apprentissage : 10/08 au 10/09. Seuil de refus : les 25 % les plus mal notés du
 
 **Décision.** Si la réussite monte d'au moins 5 points dans le cas 1, ou de 2 points dans le cas 2, le filtre est essayé en direct sur un compte fictif à part. Sinon, abandon. Aucun autre seuil ne sera essayé sur cette période.
 **Limite.** L'idée du filtre vient d'un constat fait par l'Entraîneur sur cette même période : le résultat sera optimiste. Seul le direct, ou une période jamais ouverte, pourra le confirmer.
+
+## Première lecture (01/01/2027)
+Étape 1 : 23,1 % sans filtre, 35,4 % avec (-6,2 % par trade), 329 signaux gardés sur 1 487. Agressif : 3,5 % sans, 7,9 % avec (-9,3 % par trade). Les deux conditions sont remplies.
+
+## Défaut trouvé avant la mise en ligne
+Le nombre d'échanges, mesure la plus utile du filtre, ne comptait que ceux de 0,01 SOL ou plus. DexScreener les compte tous, et sur 6 jetons relevés en direct la part de 0,01 SOL ou plus va de 0 à 91 %. Ce filtre ne marcherait donc pas en direct comme dans l'examen.
+Correction, écrite avant de relire : je retélécharge les échanges, je compte tous les échanges quelle que soit leur taille, et j'ajoute la part d'achats, comme l'Entraîneur. Rien d'autre ne change. C'est une deuxième lecture de la même période, et c'est elle qui décide, même si elle est moins bonne.
