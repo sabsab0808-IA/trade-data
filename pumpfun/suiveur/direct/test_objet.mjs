@@ -26,6 +26,8 @@ const B2 = new CopieurFictif(B.ctx, {HELIUS_KEY: 'CLE123'}); assert.equal(B2.cro
 const M = 1200; for (let i = 0; i < M; i++) A.db.prepare('INSERT INTO lignes(l,j) VALUES(?,?)').run(i % 3 ? 'signaux' : 'trades', JSON.stringify(i % 3 ? {i} : {i, t0: i, net: .1, brut: .1, w: 'x', retard: {}}));
 let x = await A.j('/etat.json'); A.z.lues = 0; const y = await A.j('/etat.json'); assert.deepEqual(y.trades, x.trades); assert.deepEqual(y.signaux, x.signaux); assert.equal(y.trades.length, 400); assert.deepEqual(y.trades.map(t => t.i), Array.from({length: 400}, (_, i) => 3 * i)); assert.ok(A.z.lues < 220, A.z.lues);
 A.z.lues = 0; A.z.reveil = null; await porte.scheduled(null, A.env); assert.equal(A.z.lues, 0); assert.ok(A.z.reveil); assert.equal((await porte.fetch(new Request('https://r/veille'), A.env)).status, 404);
+// alarme restée au passé (vu le 01/01 après la limite Cloudflare) : le veilleur la repose ; une alarme à venir n'est pas touchée
+A.z.reveil = Date.now() - 300000; await porte.scheduled(null, A.env); assert.ok(A.z.reveil > Date.now() - 1000); const futur = A.z.reveil = Date.now() + 50000; await porte.scheduled(null, A.env); assert.equal(A.z.reveil, futur); assert.equal((await A.j('/sante')).alarme, futur / 1000);
 // coupure notée une fois ; un arrêt normal entre deux enregistrements n'en est pas une
 A.o.e.passe = Date.now() / 1000 - 400; await A.o.alarm(); assert.equal(A.o.e.coupures, undefined); A.o.e.passe -= 7000; await A.o.alarm(); await A.o.alarm(); assert.equal(A.o.e.coupures.length, 1);
 console.log('OK objet');
