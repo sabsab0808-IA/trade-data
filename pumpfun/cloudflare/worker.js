@@ -234,7 +234,7 @@ export class RobotFictif {
   }
   fini() { return Date.now() / 1000 - this.e.debut > DUREE; }
   async efface() { this.mort = true; await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); return new Response('efface'); }
-  async reveil() { if (!this.fini() && await this.ctx.storage.getAlarm() === null && !this.occupe) await this.ctx.storage.setAlarm(Date.now() + 100); }
+  async reveil() { if (!this.fini() && (await this.ctx.storage.getAlarm() ?? 0) < Date.now() - 60000 && !this.occupe) await this.ctx.storage.setAlarm(Date.now() + 100); }
   async alarm() {
     if (this.mort || this.fini()) return;
     this.occupe = true;

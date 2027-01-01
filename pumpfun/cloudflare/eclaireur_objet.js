@@ -55,7 +55,7 @@ export class EclaireurFictif {
     try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, t + 10000)); }
   }
   async fetch(req) {
-    if (!this.fini() && !this.occupe && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 100);
+    if (!this.fini() && !this.occupe && (await this.ctx.storage.getAlarm() ?? 0) < Date.now() - 60000) await this.ctx.storage.setAlarm(Date.now() + 100);
     if (new URL(req.url).pathname === '/veille') return new Response('ok');      // veilleur : ne lit pas l'historique
     if (new URL(req.url).pathname === '/agressif.json') {
       const {pause, ...a} = {...this.ea, ...this.lire(this.ea, 'lignes_a', LISTES_A)};
