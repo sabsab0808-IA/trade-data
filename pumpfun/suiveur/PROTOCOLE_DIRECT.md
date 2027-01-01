@@ -57,3 +57,4 @@ La première version, en ligne à 2h54, a reçu environ 37 000 messages en 4 min
 - Au-delà de 15 000 messages dans la journée, le webhook est supprimé jusqu'au lendemain 0h UTC. Aucun wallet calme n'est plus retiré.
 - Les copies ouvertes au début d'une telle pause sont exclues du jugement, comme pour une coupure. Les copies ouvertes sur un wallet retiré sont suivies par lecture de la chaîne jusqu'à leur sortie.
 - Ce choix ne dépend que du nombre de messages. S7 garde son compte et son numéro d'essai ; le jugement ne compte que les copies ouvertes après la mise en ligne de cette version.
+- Seul un échange signé par le wallet est copié : un achat fait par un autre et envoyé à son adresse ne compte pas (ajouté avant toute copie).

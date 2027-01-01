@@ -25,6 +25,7 @@ export function lire(tx, w) {
   if (!tx || tx.meta?.err) return [];
   const m = tx.meta, msg = tx.transaction.message, brut = msg.accountKeys;
   const cles = typeof brut[0] === 'string' ? [...brut, ...(m.loadedAddresses?.writable ?? []), ...(m.loadedAddresses?.readonly ?? [])] : brut.map(k => k.pubkey);
+  const i = brut.findIndex(k => (k.pubkey ?? k) === w), signe = i >= 0 && (brut[i].signer ?? (msg.header ? i < msg.header.numRequiredSignatures : true)); if (!signe) return [];      // un autre a pu acheter pour lui
   const T = new Map();
   for (const [l, s] of [[m.preTokenBalances, 'a'], [m.postTokenBalances, 'z']]) for (const x of l ?? []) {
     const y = T.get(x.accountIndex) ?? {mint: x.mint, qui: x.owner, dec: x.uiTokenAmount.decimals, cpt: cles[x.accountIndex], a: 0, z: 0}; y[s] = Number(x.uiTokenAmount.amount); T.set(x.accountIndex, y);

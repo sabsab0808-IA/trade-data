@@ -16,6 +16,9 @@ const ajoute = (sig, dk, dq, o = {}) => { txs[sig] = o.absent ? undefined : tx(s
 let x = lire(tx('a', 1000, 2), W); assert.equal(x.length, 1); assert.equal(x[0].dk, 1000); assert.ok(Math.abs(x[0].sol - 2) < 1e-9); assert.deepEqual(x[0].comptes, [P, 'vb', 'vq']);
 assert.equal(lire(tx('a', 1000, 2, {brut: true}), W)[0].comptes[2], 'vq'); assert.equal(lire(tx('a', 1000, 2, {err: {}}), W).length, 0); assert.equal(lire(tx('a', 1000, -2), W).length, 0);
 assert.equal(lire(tx('a', -1000, -2), W)[0].dk, -1000);
+// achat fait par un autre et envoyé au wallet (appât à copieurs) : il n'a pas signé, rien à copier
+{ const b = tx('a', 1000, 2, {brut: true}); b.transaction.message.accountKeys = ['payeur', 'uw', W, 'vq']; b.transaction.message.header = {numRequiredSignatures: 1}; assert.equal(lire(b, W).length, 0); b.transaction.message.header.numRequiredSignatures = 3; assert.equal(lire(b, W).length, 1);
+  const p = tx('a', 1000, 2); p.transaction.message.accountKeys[0].signer = false; assert.equal(lire(p, W).length, 0); }
 // réserves virtuelles et coûts : aller-retour comme le rejeu (environ -5 à -6 %)
 let r = reserves(comptes(), 6); assert.ok(Math.abs(r.q - 217.5) < 1e-6 && r.b === 1e8);
 const ar = vente(r, achat(r, 8 / 59)) / (8 / 59) - 1; assert.ok(ar < -.045 && ar > -.07, ar); assert.equal(reserves([null, 1, 2], 6), null);
