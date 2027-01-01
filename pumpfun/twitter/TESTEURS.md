@@ -48,3 +48,11 @@ Confirmation : un seul testeur, celui dont le bas de la marge est le plus haut, 
 Le solde seul ne décide rien : avec douze comptes, l'un d'eux sera souvent en tête par chance.
 Changer un seuil ou la liste = nouveau testeur, compte neuf.
 Les positions ouvertes pendant un arrêt du robot sont écartées, gagnantes ou perdantes : écrit le 31/12 à 19h30, pendant le premier arrêt, avant de connaître leur sortie. Le solde du compte les garde.
+
+## Nouvel An (1er janvier 2027, vers 2h45 : écrit avant sa mise en ligne)
+Demande de Saber : profiter de la nuit du Nouvel An. Un testeur de circonstance, 40 € fictifs.
+- Cherche par le nom, toutes les 30 s (un mot à la fois) : 2027, new year, happy new year, countdown, midnight, fireworks. Le lien X n'est pas exigé.
+- Achète : pool officiel de moins de 24 h, au moins 120 SOL. Sur 5 min : 10 SOL, 40 trades, achats >= 1,2 x ventes, hausse de 0 à 100 %. 5 positions au plus, rachat permis après 30 min.
+- Vend : mise reprise à x1,3 net, le reste à 25 % sous son plus haut. Avant cela : stop -15 %, ou ventes plus nombreuses que les achats après 1 min. Tout est vendu à 30 min. Plus d'achat après le 2 janvier à 9h (Paris).
+- Vu avant d'écrire la règle, à 2h40 : 230 jetons à ce thème créés en 4 jours, 63 arrivés sur PumpSwap, dont 60 presque vides (moins de 20 SOL). Environ 400 000 $ échangés sur la dernière heure.
+- Un seul événement : quel que soit son résultat, il ne prouve rien et ne peut pas être retenu comme règle. Le seuil des autres testeurs ne change pas.

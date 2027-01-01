@@ -12,6 +12,10 @@ const normale = conf(30, 100, 1.3, .6), souple = conf(10, 40, 1.1, 1), forte = c
 /** Éclaireur rapide : tout vendre à +20 % net, couper à -12 %, partir dès que les ventes dépassent les achats, 10 min au plus. */
 const RAPIDE = {cible: 1.2, part: 'tout', stop: -.12, suiveur: null, duree: 600, essouffle: 60};
 const profond = f => q => q.liq >= 120 && f(q), vive = profond(conf(5, 20, 1.1, 1)), SOUVENT = {pause: 1800, max_pos: 5};
+/** Nouvel An : une occasion d'une nuit, cherchée par son nom. Jamais retenue comme règle (un seul événement). */
+export const MOTS = ['2027', 'new year', 'happy new year', 'countdown', 'midnight', 'fireworks'];
+const THEME = /2027|new ?year|\bnye\b|countdown|midnight|firework/i, FIN_NA = 1798876800;      // plus d'achat après le 2 janvier, 9h, heure de Paris
+const FETE = {cible: 1.3, part: 'mise', stop: -.15, suiveur: .25, duree: 1800, essouffle: 60};
 const tweet = max => s => s.age_tweet !== null && s.age_tweet >= 0 && s.age_tweet <= max;
 const genre = g => s => s.genre === g;
 const T = (nom, qui, confirme = normale, sortie = NORMALE, plus = {}) => ({nom, qui, confirme, sortie, ...plus});
@@ -30,6 +34,7 @@ export const TESTEURS = [
   T('Meute de deux', s => s.meute >= 2),
   T('Bande d’Orangie', s => tweet(86400)(s) && ORANGIE.includes(s.auteur), souple, NORMALE, {verifie: true}),
   T('Éclaireur rapide', s => s.genre !== null, vive, RAPIDE, SOUVENT),
+  T('Nouvel An', s => s.theme && s.q.age <= 86400, profond(conf(10, 40, 1.2, 1)), FETE, {...SOUVENT, theme: true}),
   T('Rapide sans Twitter', s => s.genre === null, vive, RAPIDE, {...SOUVENT, repere: true}),
 ];
 const PAR = Object.fromEntries(TESTEURS.map(t => [t.nom, t]));
@@ -56,17 +61,29 @@ export class Testeurs {
     const now = this.src.now();
     e.achats = e.achats.filter(o => now - o.t0 <= CFG.attente_max);
     if (this.robot.vu) { const v = this.robot.vu; this.robot.vu = null; await this.cherche(v); }
+    if (now < FIN_NA && now >= (e.na_t ?? 0) && this.src.essaie) { e.na_t = now + 30; e.na_n = (e.na_n ?? 0) + 1; await this.cherche({q: await this.fete(MOTS[e.na_n % MOTS.length]), t: this.src.now()}, true); }
     for (const [k, v] of Object.entries(e.pause)) if (v <= now) delete e.pause[k];
     if (now - (e.courbe_t ?? 0) >= CFG.pas_courbe) { e.courbe_t = now; e.courbe.push([Math.round(now), ...TESTEURS.map(t => arr(this.valeur(t.nom), 2))]); }
     e.maj = now;
   }
-  async cherche({q: Q, t}) {
+  /** Un seul appel : la recherche de DexScreener donne déjà le prix et l'activité de chaque pool. */
+  async fete(mot) {
+    const r = await this.src.essaie('fete', 'https://api.dexscreener.com/latest/dex/search?q=' + encodeURIComponent(mot)), Q = {};
+    for (const p of r?.pairs ?? []) {
+      const liq = +(p.liquidity?.quote || 0), n = +(p.priceNative || 0), d = +(p.priceUsd || 0), b = p.baseToken, su = d / n;
+      if (p.chainId !== 'solana' || p.dexId !== 'pumpswap' || p.quoteToken.symbol !== 'SOL' || !(Math.min(liq, n, d) > 0) || !THEME.test(b.name + ' ' + b.symbol) || Q[b.address]?.liq >= liq) continue;
+      Q[b.address] = {nom: (b.symbol ?? '?').slice(0, 20), pool: p.pairAddress, px: n, liq, solusd: su, mc: +(p.marketCap || p.fdv || 0) / su, v5: (p.volume?.m5 || 0) / su,
+        b5: p.txns?.m5?.buys ?? 0, s5: p.txns?.m5?.sells ?? 0, c5: (p.priceChange?.m5 || 0) / 100, age: p.pairCreatedAt ? this.src.now() - p.pairCreatedAt / 1000 : 0, lien: p.info?.socials?.find(l => l.type === 'twitter')?.url ?? null};
+    }
+    return Q;
+  }
+  async cherche({q: Q, t}, theme = false) {
     const e = this.e, r = this.robot.e;
     for (const [m, q] of Object.entries(Q)) {
       if (!sain(m, q)) continue;
-      const lien = r.vus[m]?.u ?? null, x = lien_x(lien);
-      const s = {q, lien, genre: x ? x[0].split(':')[0] : null, age_tweet: x?.[1] ? t - x[1] : null, auteur: auteur(lien), meute: x ? Object.keys(r.groupes[x[0]] ?? {}).length : 0};
-      const qui = TESTEURS.filter(k => (e.pause[m + k.nom] ?? 0) <= t && k.confirme(q) && k.qui(s));
+      const lien = r.vus[m]?.u ?? q.lien ?? null, x = lien_x(lien);
+      const s = {q, lien, theme, genre: x ? x[0].split(':')[0] : null, age_tweet: x?.[1] ? t - x[1] : null, auteur: auteur(lien), meute: x ? Object.keys(r.groupes[x[0]] ?? {}).length : 0};
+      const qui = TESTEURS.filter(k => !!k.theme === theme && (e.pause[m + k.nom] ?? 0) <= t && k.confirme(q) && k.qui(s));
       if (!qui.length || (r.fiches[m] ??= await pool_officiel(m)) !== q.pool) continue;
       for (const k of qui) {
         let v = null;

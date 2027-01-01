@@ -51,6 +51,17 @@ test('éclaireur rapide : sorties et reprises', async () => {
   const l = await un(() => R({})); a.equal(l.why, 'temps'); a.ok(l.tx - l.t >= 600 && l.tx - l.t < 640);
   a.equal((await f(() => R({}), 4000)).signaux.length, 3);      // rachat permis après 30 min
 });
+test('Nouvel An : recherche par nom, achat, date de fin', async () => {
+  const paire = (o = {}, b = {}) => ({chainId: 'solana', dexId: 'pumpswap', pairAddress: POOL, baseToken: {address: A, name: 'NYC Countdown', symbol: '2027NYC', ...b}, quoteToken: {symbol: 'SOL'}, priceNative: '1e-6', priceUsd: '6e-5', liquidity: {quote: 150}, marketCap: 60000, volume: {m5: 3000}, txns: {m5: {buys: 60, sells: 30}}, priceChange: {m5: 20}, pairCreatedAt: (T0 - 600) * 1000, ...o});
+  const f = async (p, debut = T0, sec = 40, px = () => 1e-6) => {
+    const src = {t: debut, appels: 0, now() { return this.t; }, async essaie() { this.appels++; return {pairs: [p]}; }, async prix() { return [{[A]: {...cot(px(this.t - debut)), lu: this.t}}, {}]; }}, r = new Testeurs(src, neuf(debut), {e: {eurusd: 1, vus: {}, groupes: {}, fiches: {}}, vu: null});
+    for (let k = 0; k * 10 < sec; k++) { src.t = debut + k * 10; await r.pas(); } return r;
+  };
+  const r = await f(paire()); a.deepEqual(tous(r), ['Nouvel An']); a.equal(r.src.appels, 2);
+  for (const p of [paire({}, {name: 'Chat', symbol: 'CAT'}), paire({liquidity: {quote: 100}}), paire({pairAddress: 'AUTRE'}), paire({pairCreatedAt: (T0 - 90000) * 1000})]) a.deepEqual(tous(await f(p)), []);
+  const fin = await f(paire({pairCreatedAt: 1798876800 * 1000 - 600000}), 1798876800); a.deepEqual(tous(fin), []); a.equal(fin.src.appels, 0);
+  const t = (await f(paire(), T0, 400, x => x < 25 ? 1e-6 : x < 100 ? 2e-6 : 1e-9)).e.trades[0]; a.ok(t.mise_reprise && t.why === 'suiveur' && t.net > -.01);
+});
 test('filtre commun et pool non officiel', async () => {
   for (const o of [{pool: 'AUTRE'}, {liq: 79}, {mc: 7000}, {age: 100}]) a.deepEqual(noms(await joue(() => cot(1e-6, o), tw(T0 - 60), {sec: 60})), [], JSON.stringify(o));
 });
@@ -75,7 +86,7 @@ test('caisse juste, un achat par pause', async () => {
     const ts = r.e.trades.filter(t => t.testeur === nom && t.compte), po = r.e.pos.filter(p => p.testeur === nom && p.compte);
     a.ok(Math.abs(r.e.comptes[nom] - 40 - ts.reduce((s, t) => s + t.recu - 4, 0) - po.reduce((s, p) => s + p.encaisse - 4, 0)) < 1e-3, nom); a.ok(r.e.signaux.filter(s => s.testeur === nom).length <= (/apide/.test(nom) ? 4 : 1), nom);
   }
-  const b = bilan(r.e.trades, n => r.valeur(n)); a.equal(b.length, 15); JSON.stringify(b);
+  const b = bilan(r.e.trades, n => r.valeur(n)); a.equal(b.length, 16); JSON.stringify(b);
 });
 test('recherche : un lot refusé ne perd pas les autres', async () => {
   const d = new Direct({}), ms = Array.from({length: 60}, (_, i) => 'm' + i), vrai = globalThis.fetch;
