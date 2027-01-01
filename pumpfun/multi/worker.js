@@ -296,7 +296,7 @@ export class RobotMulti {
     try { this.sauve(); } finally { this.occupe = false; await this.ctx.storage.setAlarm(Math.max(Date.now() + 500, t + CFG.pas * 1000)); }
   }
   async fetch(req) {
-    if (!this.fini() && !this.occupe && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 100);
+    if (!this.fini() && !this.occupe && (await this.ctx.storage.getAlarm() ?? 0) < Date.now() - 60000) await this.ctx.storage.setAlarm(Date.now() + 100);
     const {vus, pause, q, bougie, heures, journal, ...r} = this.e, a = this.robot.autorises();
     r.valeur = arr(this.robot.valeur(), 3); r.autorises = a.map(m => q[m].nom); r.fini = this.fini();
     r.bilan = Object.fromEntries(Object.keys(SORTIES).map(k => [k, {...bilan(r.trades, k), ...(k in r.verdict ? {verdict: r.verdict[k]} : {})}]));
