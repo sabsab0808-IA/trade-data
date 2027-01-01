@@ -139,6 +139,7 @@ DS2CiZqmpxdPCN9aeSW1bHwPJtNoxqQT9joJaexKrtLt
 87wEDRfqH7URvV55mHWHu2gX4NJHJUY9CwRA1qu55uBR`.trim().split('\n');
 // Retirés le 01/01/2027 à cause du nombre de messages (spam envoyé à ces adresses), pas de leurs résultats.
 export const BAVARDS = `
+2T5NgDDidkvhJQg8AHDi74uCFwgp25pYFMRZXBaCUNBH
 Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt
 5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM
 BQVz7fQ1WsQmSTMY3umdPEPPTm1sdcBcX9sP7o6kPRmB

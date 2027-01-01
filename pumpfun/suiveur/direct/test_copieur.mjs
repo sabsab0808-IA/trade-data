@@ -55,8 +55,8 @@ e.pos = Array.from({length: 10}, (_, i) => ({w: 'w' + i, mint: 'n' + i, compte: 
 assert.equal(e.pos.at(-1).mint, MINT); assert.equal(e.pos.at(-1).compte, false); assert.equal(e.solde, 20); assert.equal(c.valeur(), 40);
 // un jeton déjà dans le compte par un autre wallet : copie suivie hors compte
 e.pos = [{w: LISTE[1], mint: MINT, compte: true, val: 4}]; e.solde = 36; ajoute('x4', 1000, 2); await c.pas(); assert.equal(e.pos.length, 2); assert.equal(e.pos[1].compte, false); assert.equal(e.solde, 36); e.pos = [];
-// message sans échange PumpSwap : compté pour le quota, rien à traiter ni à enregistrer
-c.change = false; const bruit = tx('b1', 0, 0, {brut: true}), rec = c.compteJour().n; await c.pousse([bruit]); assert.equal(e.attente.length, 0); assert.equal(c.change, false); assert.equal(e.jour.n, rec + 1);
+// message sans échange PumpSwap : compté pour le quota, rien à traiter
+c.change = false; const bruit = tx('b1', 0, 0, {brut: true}), rec = c.compteJour().n; await c.pousse([bruit]); assert.equal(e.attente.length, 0); assert.equal(e.jour.n, rec + 1);
 // beaucoup d'ordres d'un coup : tous traités sans attendre le réveil suivant
 await c.pousse(Array.from({length: 20}, (_, i) => tx('z' + i, i % 2 ? -1000 : 1000, i % 2 ? -2 : 2, {brut: true}))); assert.equal(e.attente.length, 0); assert.equal(e.pos.length, 0);
 // quota : départ sans les bavards ; un wallet trop bavard est retiré dès la réception ; au-delà du plafond du jour, pause sans retirer de wallet calme
@@ -68,8 +68,15 @@ const nx = e.exclus.length; e.jour = {j: Math.floor(T / 86400), n: CFG.max_jour 
 T += 86400; assert.ok(!c.pause()); e.coupures = []; e.exclus = []; e.revu = 0; e.vu[W] = T; c.revoit();
 // positions nombreuses : toutes revues, 33 par appel
 e.pos = Array.from({length: 70}, (_, i) => ({w: W, mint: 'q' + i, comptes: ['a', 'b', 'c'], dec: 6, t0: T, k: 1000, val: 0, compte: false})); const ap = appels; await c.surveille(); assert.equal(appels, ap + 1); assert.ok(e.pos.every(p => p.val > 0)); e.pos = [];
-// lecture de secours : au plus 2 wallets par passage quand le webhook pousse déjà
-e.titulaires = [...LISTE]; for (const w of LISTE) e.dernier[w] ??= ''; e.revu = T; c.pousse_actif = true; let demandes = 0; const vrai = src.rpc; src.rpc = async l => { demandes += l.filter(x => x[0] === 'getSignaturesForAddress').length; return vrai(l); }; await c.pas(); assert.equal(demandes, 2); e.exclus = [LISTE[5]]; e.pos = [{w: LISTE[5], mint: 'r'}]; demandes = 0; await c.pas(); assert.equal(demandes, 3); e.exclus = []; e.pos = []; src.rpc = vrai; c.pousse_actif = false; e.titulaires = [W];
+// avec le webhook : seuls les wallets ayant une position ouverte sont relus (5 au plus s'il ne les suit plus, 2 sinon), pas les autres
+e.titulaires = [...LISTE]; for (const w of LISTE) e.dernier[w] ??= ''; e.revu = T; c.pousse_actif = true; e.admis = [...LISTE]; e.pos = []; let lues = []; const vrai = src.rpc; src.rpc = async l => { lues.push(...l.filter(x => x[0] === 'getSignaturesForAddress')); return vrai(l); };
+await c.pas(); assert.equal(lues.length, 0); e.pos = LISTE.slice(1, 5).map(w => ({w, mint: 'r'})); await c.pas(); assert.equal(lues.length, 2); e.exclus = [LISTE[1]]; lues = []; await c.pas(); assert.equal(lues.length, 3); e.exclus = []; e.pos = [];
+// débit mesuré à la première lecture, puis entrée par groupes de 15 toutes les 30 minutes, tant que le débit projeté tient
+{ const d = neuf(T), k = new Copieur({now: () => T, rpc: async l => l.map(([m, p]) => m === 'getSignaturesForAddress' ? Array.from({length: p[0] === LISTE[0] ? 1000 : 50}, (_, i) => ({signature: p[0] + i, blockTime: T - 86400 * i / (p[0] === LISTE[0] ? 1000 : 50), slot: 1, err: null})) : null)}, d); k.pousse_actif = true;
+  for (let i = 0; i < 30; i++) { await k.pas(); k.palier(); T += 3; } assert.ok(d.debit[LISTE[0]] > 900); assert.ok(d.debit[LISTE[1]] < 60); assert.equal(d.admis.length, CFG.groupe); assert.ok(!d.admis.includes(LISTE[0])); k.palier(); assert.equal(d.admis.length, CFG.groupe);
+  T += 1800; d.compteurs.webhook += 100; k.palier(); assert.equal(d.admis.length, 2 * CFG.groupe); T += 1800; d.compteurs.webhook += 5000; k.palier(); assert.equal(d.admis.length, 2 * CFG.groupe); T += 1800; d.compteurs.appels += 500; k.palier(); assert.equal(d.admis.length, 2 * CFG.groupe); T += 1800; k.palier(); assert.equal(d.admis.length, 3 * CFG.groupe);
+  d.jour = {j: Math.floor(T / 86400), n: 0, appels: CFG.max_appels + 1, w: {}}; assert.ok(k.pause()); }
+src.rpc = vrai; c.pousse_actif = false; e.titulaires = [W];
 // état enregistré par l'ancienne version (un compte par wallet, aucun trade) : repart sur un compte de 40 €
 const vieil = {...neuf(T), comptes: {[W]: 40}}; delete vieil.solde; new Copieur(src, vieil); assert.equal(vieil.solde, 40); assert.equal(vieil.comptes, undefined);
 JSON.parse(JSON.stringify(e)); assert.equal(bilan([]).copies, 0); assert.equal(bilan(e.trades).copies, e.trades.length); assert.ok(e.titulaires.includes(W));

@@ -58,3 +58,12 @@ La première version, en ligne à 2h54, a reçu environ 37 000 messages en 4 min
 - Les copies ouvertes au début d'une telle pause sont exclues du jugement, comme pour une coupure. Les copies ouvertes sur un wallet retiré sont suivies par lecture de la chaîne jusqu'à leur sortie.
 - Ce choix ne dépend que du nombre de messages. S7 garde son compte et son numéro d'essai ; le jugement ne compte que les copies ouvertes après la mise en ligne de cette version.
 - Seul un échange signé par le wallet est copié : un achat fait par un autre et envoyé à son adresse ne compte pas (ajouté avant toute copie).
+
+### Reprise de S7 après la panne du 01/01/2027 à 3h15 (écrit le 01/01, aucune copie faite jusque-là)
+Les messages du copieur ont épuisé la limite Cloudflare commune : tous les robots se sont arrêtés jusqu'au 2 janvier à 1h (Paris). Remplace « Quota revu ».
+- Le débit de chaque wallet est mesuré sur la chaîne avant de le suivre : au-delà de 300 transactions par jour, il n'est pas suivi.
+- Les autres entrent par groupes de 15, dans l'ordre de la liste, toutes les 30 minutes, si la dernière demi-heure projetée sur un jour reste sous 8 000 messages et 2 400 appels à l'objet.
+- Retrait au-delà de 200 messages dans la journée, envois de jetons compris. Arrêt jusqu'à 0h UTC au-delà de 10 000 messages ou de 3 000 appels à l'objet.
+- Les messages sans échange signé sur PumpSwap sont comptés dans le Worker et n'appellent pas l'objet un par un.
+- Retirés d'office : les 13 wallets déjà nommés et 2T5NgD…
+- S7 commence à la première copie faite par cette version. Compte, règles d'achat et de vente, jugement : inchangés.

@@ -17,20 +17,21 @@ let s = await A.j('/sante'); assert.equal(s.titulaires.length, N); assert.equal(
 assert.equal((await A.poste('[]', {Authorization: 'undefined'})).status, 404); assert.ok(A.z.reveil - Date.now() < 4000);
 refus = true; await A.o.alarm(); const n = appels.length; await A.o.alarm(); assert.equal(appels.length, n); refus = false;       // repos après refus
 // avec clé : webhook créé une fois, réveil par minute, rien de secret publié
-const B = fabrique({HELIUS_KEY: 'CLE123'}); await B.j('/sante'); for (let i = 0; i < 30; i++) await B.o.alarm();
-s = await B.j('/sante'); assert.equal(s.webhook.actif, true); assert.equal(s.titulaires.length, N); assert.equal(s.erreur, null); assert.equal(mot.accountAddresses.length, N); assert.equal(appels.filter(a => a[1].method === 'POST' && a[0].includes('/v0/')).length, 1);
+const G15 = LISTE.filter(w => !BAVARDS.includes(w)).slice(0, 15), B = fabrique({HELIUS_KEY: 'CLE123'}); await B.j('/sante'); for (let i = 0; i < 31; i++) await B.o.alarm();
+s = await B.j('/sante'); assert.equal(s.webhook.actif, true); assert.equal(s.titulaires.length, 15); assert.equal(s.erreur, null); assert.deepEqual(mot.accountAddresses, G15); assert.equal(appels.filter(a => a[1].method === 'POST' && a[0].includes('/v0/')).length, 1);
 assert.ok(B.z.reveil - Date.now() > 50000); for (const p of ['/sante', '/etat.json']) { const t = JSON.stringify(await B.j(p)); assert.ok(!t.includes('CLE123') && !t.includes(mot.authHeader)); }
-assert.equal((await B.poste('[]', {})).status, 403); assert.equal((await B.poste('[]', {Authorization: mot.authHeader})).status, 200);
-const B2 = new CopieurFictif(B.ctx, {HELIUS_KEY: 'CLE123'}); assert.equal(B2.crochet.id, 'h1'); assert.equal(B2.e.titulaires.length, N);
-// ancienne règle en mémoire : nouveau compte S7, webhook refait avec la nouvelle liste et le même mot de passe ; un wallet retiré sort du webhook
-const V = fabrique({HELIUS_KEY: 'CLE123'}); V.db.prepare('INSERT INTO etat VALUES(1,?)').run(JSON.stringify({regle: 'S6', solde: 12, pos: [], attente: [], compteurs: {}})); V.db.prepare('INSERT INTO etat VALUES(2,?)').run(JSON.stringify({id: 'h0', mot: 'ancien'})); V.db.prepare('INSERT INTO lignes(l,j) VALUES(?,?)').run('trades', '{}');
-V.o = new CopieurFictif(V.ctx, V.env); assert.equal(V.o.e.regle, 'S7'); assert.equal(V.o.e.solde, 40); await V.o.alarm(); assert.equal(mot.accountAddresses.length, N); assert.equal(mot.authHeader, 'ancien'); V.o.sauve(); assert.equal((await (await V.o.fetch(new Request('https://r/sante'))).json()).nb_trades, 0);
-// un bavard : Helius mis à jour dans la foulée du message, sans attendre le réveil ; puis plafond du jour : webhook supprimé, recréé le lendemain
-V.o.encore = 0; const recu = () => V.o.fetch(new Request('https://r/helius', {method: 'POST', body: '[]', headers: {Authorization: 'ancien'}})), j = Math.floor(Date.now() / 86400000); V.o.e.jour = {j, n: 9, w: {[LISTE[3]]: 1e4}}; await recu(); assert.equal(mot.accountAddresses.length, N - 1); assert.ok(!mot.accountAddresses.includes(LISTE[3]));
-V.o.encore = 0; V.o.e.jour = {j, n: 1e6, w: {}}; await recu(); assert.ok(appels.some(a => a[1].method === 'DELETE')); assert.equal(V.o.crochet, null); const avant = appels.length; await V.o.alarm(); assert.ok(!appels.slice(avant).some(a => a[0].includes('/v0/webhooks')));
-V.o.e.jour = {j: j - 1, n: 1e6, w: {}}; V.o.encore = 0; await V.o.alarm(); assert.ok(V.o.crochet);
-// version précédente de S7 en mémoire : les wallets calmes retirés à tort reviennent
-V.o.e.exclus = [LISTE[0]]; V.o.e.v = undefined; V.o.sauve(); assert.deepEqual(new CopieurFictif(V.ctx, V.env).e.exclus, BAVARDS); mot = {authHeader: JSON.parse(B.db.prepare('SELECT j FROM etat WHERE id=2').get().j).mot};
+assert.equal((await B.poste('[]', {})).status, 403);
+// le spam est compté dans le Worker et transmis par paquets ; un échange utile part tout de suite ; mot de passe faux : rien
+{ let n = 0; const f = B.o.fetch.bind(B.o); B.o.fetch = q => { n++; return f(q); }; const h = {Authorization: mot.authHeader}, t = (w, k = {}) => ({slot: 1, blockTime: Date.now() / 1000, meta: {err: null, preTokenBalances: [], postTokenBalances: []}, transaction: {signatures: ['s' + Math.random()], message: {accountKeys: [w], header: {numRequiredSignatures: 1}}}, ...k});
+  for (let i = 0; i < 250; i++) assert.equal((await B.poste(JSON.stringify([t(G15[i % 3])]), h)).status, 200); assert.equal(n, 2); assert.equal(B.o.e.jour.n, 200); assert.equal(B.o.e.jour.appels, 2); await B.poste('[]', {Authorization: 'x'}); assert.equal(n, 2);
+  // plafond atteint : le Worker ne dérange plus l'objet jusqu'à minuit UTC
+  B.o.e.jour.n = 1e6; B.o.encore = 0; for (let i = 0; i < 60; i++) await B.poste(JSON.stringify([t(G15[0])]), h); assert.equal(n, 3); for (let i = 0; i < 500; i++) await B.poste(JSON.stringify([t(G15[0])]), h); assert.equal(n, 3); assert.equal(B.o.crochet, null);
+  await B.o.alarm(); assert.ok(B.z.reveil - Date.now() > 50000); B.o.e.jour = null; B.o.encore = 0; await B.o.alarm(); assert.ok(B.o.crochet); B.o.sauve(); B.o.fetch = f; }
+const B2 = new CopieurFictif(B.ctx, {HELIUS_KEY: 'CLE123'}); assert.equal(B2.crochet.id, 'h1'); assert.equal(B2.e.titulaires.length, 15);
+// S7 d'avant la coupure en mémoire : compte gardé, mesures refaites, webhook oublié puis recréé ; un bavard sort dès le paquet suivant
+const V = fabrique({HELIUS_KEY: 'CLE123'}); V.db.prepare('INSERT INTO etat VALUES(1,?)').run(JSON.stringify({regle: 'S7', v: 2, debut: 1, solde: 39, pos: [], attente: [], fait: [], n: 0, revu: 9e9, vu: {}, titulaires: [LISTE[0]], exclus: [LISTE[0]], dernier: Object.fromEntries(LISTE.map(w => [w, 'x'])), jour: {j: 1, n: 1, w: {}}, compteurs: {webhook: 44000, passages: 1}})); V.db.prepare('INSERT INTO etat VALUES(2,?)').run(JSON.stringify({id: 'h0', mot: 'ancien', nom: 'x'}));
+V.o = new CopieurFictif(V.ctx, V.env); assert.equal(V.o.e.solde, 39); assert.deepEqual(V.o.e.exclus, BAVARDS); assert.equal(V.o.crochet, null); for (let i = 0; i < 31; i++) await V.o.alarm(); assert.ok(V.o.crochet); assert.deepEqual(mot.accountAddresses, G15);
+V.o.encore = 0; await V.o.fetch(new Request('https://r/helius', {method: 'POST', body: JSON.stringify({n: 300, w: {[G15[3]]: 300}, inconnus: 0, utiles: []})})); assert.equal(mot.accountAddresses.length, 14); assert.ok(!mot.accountAddresses.includes(G15[3]));
 // historique : mêmes listes, peu de lignes lues ; veilleur sans lecture et fermé à l'extérieur
 const M = 1200; for (let i = 0; i < M; i++) A.db.prepare('INSERT INTO lignes(l,j) VALUES(?,?)').run(i % 3 ? 'signaux' : 'trades', JSON.stringify(i % 3 ? {i} : {i, t0: i, net: .1, brut: .1, w: 'x', retard: {}}));
 let x = await A.j('/etat.json'); A.z.lues = 0; const y = await A.j('/etat.json'); assert.deepEqual(y.trades, x.trades); assert.deepEqual(y.signaux, x.signaux); assert.equal(y.trades.length, 400); assert.deepEqual(y.trades.map(t => t.i), Array.from({length: 400}, (_, i) => 3 * i)); assert.ok(A.z.lues < 220, A.z.lues);
