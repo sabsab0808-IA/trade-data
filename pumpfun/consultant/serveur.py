@@ -6,9 +6,24 @@ S=[];E=sys.argv[3];TOT=int(sys.argv[4]);DEB=29799116;N='ABCDEF'   # DEB : premi�
 os.makedirs(E,exist_ok=True)
 def lit(): S[:]=[s for f in sys.argv[2].split(',') if os.path.exists(f) for s in json.load(open(f)) if s['C']]
 def s2(x): return f'{x:.0f}' if 20<=x<1000 else f'{float(f"{x:.2g}"):g}' if x<1000 else f'{float(f"{x:.3g}"):.0f}'
+def pf(w):
+    pc=lambda x:f'{x*100:.0f} %';return f"  portefeuilles 1 h : {w['na']} acheteurs, {w['nv']} vendeurs | plus gros acheteur {pc(w['ga'])}, plus gros vendeur {pc(w['gv'])} | achats : bons {pc(w['ab'])} ({w['nbon']}), mauvais {pc(w['am'])}, sans note {pc(w['ai'])}, robots {pc(w['rob'])} | ventes : bons {pc(w['vb'])}, mauvais {pc(w['vm'])} | note moy. {'-' if w['moy'] is None else format(w['moy'],'+.3f')} | 10 plus gros acheteurs : {pc(w['rev'])} revendu"
+def jeune(n,C):
+    b=[x for x in C['b'] if x[0]<0];p=b[-1][4];a=C['age_min'];d=C.get('tw');q=[];c=None;du=lambda m:f'{m} min' if m<180 else f'{m/60:.0f} h' if m<2880 else f'{m/1440:.0f} jours'
+    for k in range(-60,0,5):
+        z=[x for x in b if k<=x[0]<k+5]
+        if z: c=z[-1][4]
+        q.append((s2(c/p*100) if c else '-')+'('+s2(sum(x[5] for x in z))+')')
+    m=' '.join(s2(x[4]/p*100) for x in b if x[0]>=-10)
+    r=[f"{n}: « {C['nom'][:40]} » ({C['sy'][:15]}) | pool ouvert depuis {du(a)} | capi {s2(p*1e9)} SOL | vol 15 min {s2(C['v'])} SOL | {C['nb']} échanges 1h, {C['ach']*100:.0f} % d'achats | haut/bas depuis l'ouverture {s2(max(x[2] for x in b)/p*100)}/{s2(min(x[3] for x in b)/p*100)}",
+     f"  X : tweet de @{d['auteur']}, publié il y a {du(d['age'])} ({du(max(0,d['avant']))} avant la création du jeton) : « {d['texte'][:280]} »" if d else '  X : '+(C.get('lien','?') if C['fi'] else 'fiche illisible'),
+     f"  hype : {C['n1']} jetons du même nom en 1 h, {C['n24']} en 24 h, celui-ci est le n° {C['rang']} | créateur : {C['crea']} jetons avant"+(f" | description : {C['desc'][:160]}" if C['desc'] else '')+(f" | site : {C['site'][:60]}" if C['site'] and not d else ''),
+     f"  par 5 min, 100=maintenant, prix(volume SOL) : {' '.join(q)} | 10 dernières minutes : {m}",pf(C['w'])]
+    return '\n'.join(r)
 def vue(i,e):
     s=S[i];o=[f"SÉANCE {i+1}/{TOT} | solde {e['solde']:.2f} EUR | heure UTC {s['t']//3600%24}h | jetons éligibles {s['n']}"]
     for n,C in zip(N,s['C']):
+        if 'n24' in C: o.append(jeune(n,C));continue
         b=[x for x in C['b'] if x[0]<0];H=C.get('h')
         if not H:
             d={}

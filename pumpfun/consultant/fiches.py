@@ -10,7 +10,7 @@ def fiche(a):
         d=dict(etat='échec')
         for e in range(4):
             try:
-                r=S.get(v,timeout=25)
+                r=S.get(v,timeout=60)
                 if r.status_code==429 or r.status_code>=500: time.sleep(4*(e+1));continue
                 if r.ok: j=r.json();d=dict(etat='ok',**{k:str(j.get(k) or '')[:600] for k in('name','symbol','description','twitter','website','telegram')});break
                 d=dict(etat=str(r.status_code));break
