@@ -94,3 +94,10 @@ Un modèle (LightGBM, réglages fixes) apprend sur des milliers de situations de
 Sélection : choix (30, 100, 45), 0,5 % : 54 trades, +13,5 % net (erreur type 5,7), +9,1 % sans les 3 meilleurs. Meilleur de 9 réglages, donc flatteur. Contrôles d'exécution (audit15.py) : +6,8 à +17,5 %. Droit à l'examen, ouvert une seule fois après ce commit. Le détail des contrôles d'exécution sera redonné sur l'examen, pour information.
 
 Résultat de l'examen (20/08 au 31/08, lu une fois) : 36 trades (40 exigés), +2,5 % net, erreur type 12,0, -5,4 % sans les 3 meilleurs, 17 % de pertes de plus de moitié, compte de 40 euros à 36. ÉCHEC. Août n'est plus neuf.
+
+## Consultant 15 en direct (essai 19, écrit avant résultat, direct.py)
+Même modèle et même réglage que l'essai 18 (stop 30 %, objectif 100 %, 45 min, 0,5 % les mieux notées), sans rien choisir de nouveau, mais avec les seules mesures que DexScreener donne gratuitement, relevées par le robot lui-même.
+- Mesures : âge, capitalisation, volume 5 min, 15 min, 60 min, 15 min / capitalisation, 5 min / 15 min, variation 5, 10, 15 min, variation 60 min (absente avant 60 min d'âge), régularité du volume sur trois tranches de 5 min, heure UTC. Ni portefeuilles, ni copies de nom, ni Twitter.
+- Contrôle sur le passé, pour information : appris du 01/09 au 20/09, lu du 21/09 au 07/10 ; puis appris du 01/09 au 07/10, lu du 20/08 au 31/08. Ces deux périodes ont déjà servi : aucun des deux ne prouve quoi que ce soit.
+- Mise en ligne seulement si la moyenne nette des deux périodes réunies est positive. Sinon : pas de robot avec ce modèle, dit tel quel.
+- Seule preuve : le direct, règle figée avant le premier trade.
