@@ -52,3 +52,6 @@ Hype mesurée par les copies de nom (20 ou plus), sur tous les pools : 652 trade
 Échec : moins de 40 trades, négatif sans ses 3 meilleurs, compte sous 40. 18 essais, 18 échecs.
 Limite de l'examen : en août, les notes de portefeuilles ont moins de jours d'historique.
 Il ne reste plus de jours anciens complets, avec jetons neufs, pour confirmer un prochain consultant.
+
+## Version gratuite pour le direct (essais 19 à 23)
+Consultant 15 avec les seules mesures DexScreener : 124 trades, -11,8 % net, écarté. Quatre autres jeux de données gratuites comparés sur les mêmes jours déjà vus : les bougies d'une minute font +5,7 % (110 trades, erreur type 7,5) et +5,9 % (35 trades, erreur type 9,4). Ce n'est pas une preuve : le consultant 16 est figé pour être jugé en direct (PROTOCOLE.md).

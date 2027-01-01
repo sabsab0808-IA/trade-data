@@ -109,3 +109,22 @@ Même réglage (30, 100, 45 min, 0,5 %), mêmes deux périodes déjà vues, quat
 - A : prix et volumes minute par minute (bougies GeckoTerminal, gratuites) ; B : A + copies de nom et passé du créateur ; C : A + composition des acheteurs et vendeurs sur une heure (nombre, concentration, allers-retours) ; D : A + B + C.
 - Le modèle complet, avec notes, est redonné comme repère.
 - Mise en ligne envisagée seulement si un jeu est positif en moyenne sur CHACUNE des deux périodes, et si ses données se lisent gratuitement en direct. Un succès ici ne prouve rien : cinq essais sur des jours déjà vus.
+
+Résultats des essais 20 à 23 (net moyen par trade, erreur type par jour ; aucune preuve, jours déjà vus) :
+| Jeu | 21/09-07/10 | 20/08-31/08 |
+|---|---|---|
+| A bougies | 110 trades, +5,7 % (7,5) | 35 trades, +5,9 % (9,4) |
+| B A + noms | 54, +0,1 % (8,0) | 19, -14,5 % (8,6) |
+| C A + acheteurs | 89, +1,1 % (4,4) | 33, +4,0 % (9,8) |
+| D tout sans notes | 55, +3,4 % (8,7) | 20, +7,8 % (10,2) |
+| complet, repère | 54, +13,5 % (5,7) | 36, +2,5 % (12,0) |
+A, C et D passent la condition. A est retenu : ses données sont gratuites, et il fait le plus de trades. Sa marge d'erreur contient largement zéro.
+
+## Consultant 16, en direct, FICTIF, version 1 (figé avant le premier trade)
+- Modèle : jeu A, appris du 20/08 au 07/10/2026 (exporte.py), figé dans direct/modele.json, sha256 5bd7ac14b8fe4a3a050381dcdc7dba8abfe3184dded1a6e9c457018e3b01acf8. Seuil d'achat : note de 0,1021 ou plus.
+- Jetons : ceux que l'Éclaireur voit déjà, pool officiel, 10 min à 6 h, 1 000 SOL, 50 SOL échangés en 15 min. Une note par jeton toutes les 10 minutes, d'après ses bougies GeckoTerminal. Bougies refusées quatre fois : pas d'achat.
+- Compte de 40 euros, mises de 20 % du compte (3 euros au moins), 3 places. Sortie : -30 %, +100 % ou 45 minutes, au premier prix lu 2,5 s au moins après la décision. Une heure de pause par jeton. Arrêt définitif sous 5 euros.
+- Frais : paliers de PumpSwap, 0,5 % de service, 1 % de glissement par sens, 0,0005 SOL par ordre, impact selon le pool réel.
+- Twitter : le lien X du jeton est noté à l'achat, sans effet sur la décision. Il servira à comparer plus tard.
+- Une seule lecture qui compte, à 100 trades fermés et 14 jours au moins (trades touchés par une coupure écartés) : réussite si moyenne - 1,65 erreur type (par jour) positive, moyenne positive sans les 3 meilleurs, et compte à 80 euros ou plus. Ensuite, confirmation sur 14 jours neufs avec la même règle. Un passage à 80 euros avant ne prouve rien. Moins de 100 trades au bout de 60 jours : non concluant.
+- Différence connue avec le passé : l'Éclaireur ne voit qu'une partie des jetons, trois mois ont passé, et le prix est lu toutes les 10 secondes au lieu de chaque échange.
