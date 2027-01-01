@@ -101,3 +101,11 @@ Même modèle et même réglage que l'essai 18 (stop 30 %, objectif 100 %, 45 mi
 - Contrôle sur le passé, pour information : appris du 01/09 au 20/09, lu du 21/09 au 07/10 ; puis appris du 01/09 au 07/10, lu du 20/08 au 31/08. Ces deux périodes ont déjà servi : aucun des deux ne prouve quoi que ce soit.
 - Mise en ligne seulement si la moyenne nette des deux périodes réunies est positive. Sinon : pas de robot avec ce modèle, dit tel quel.
 - Seule preuve : le direct, règle figée avant le premier trade.
+
+Résultat de l'essai 19 : 124 trades sur les deux périodes, -11,8 % net (erreur type 4,1), compte à 1 euro. ÉCHEC, pas de robot avec ce modèle.
+
+## Quelles données faut-il au consultant 15 ? (essais 20 à 23, écrits avant résultat, ablation.py)
+Même réglage (30, 100, 45 min, 0,5 %), mêmes deux périodes déjà vues, quatre jeux de mesures sans notes de portefeuilles :
+- A : prix et volumes minute par minute (bougies GeckoTerminal, gratuites) ; B : A + copies de nom et passé du créateur ; C : A + composition des acheteurs et vendeurs sur une heure (nombre, concentration, allers-retours) ; D : A + B + C.
+- Le modèle complet, avec notes, est redonné comme repère.
+- Mise en ligne envisagée seulement si un jeu est positif en moyenne sur CHACUNE des deux périodes, et si ses données se lisent gratuitement en direct. Un succès ici ne prouve rien : cinq essais sur des jours déjà vus.
