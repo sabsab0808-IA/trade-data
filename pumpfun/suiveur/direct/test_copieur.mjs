@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Copieur, neuf, lire, reserves, achat, vente, mc, bilan, LISTE, SOL, CFG} from './copieur.js';
+import {Copieur, neuf, lire, reserves, achat, vente, mc, bilan, LISTE, BAVARDS, SOL, CFG} from './copieur.js';
 import {pool_officiel} from '../../twitter/eclaireur.js';
 const M = 'D7Qo7ymhMyJm8ZfhMtX8Jo7wnr5UggRXx3LsVDpspJbd'.slice(0, 40) + 'pump', W = LISTE[0], P = await pool_officiel('3DxQLDPQgcv1WqfdWorZxT1P8ts2XDNLau6zv3Jvpump'), MINT = '3DxQLDPQgcv1WqfdWorZxT1P8ts2XDNLau6zv3Jvpump';
 const b64 = u => Buffer.from(u).toString('base64');
@@ -56,14 +56,14 @@ e.pos = [{w: LISTE[1], mint: MINT, compte: true, val: 4}]; e.solde = 36; ajoute(
 c.change = false; const bruit = tx('b1', 0, 0, {brut: true}), rec = c.compteJour().n; await c.pousse([bruit]); assert.equal(e.attente.length, 0); assert.equal(c.change, false); assert.equal(e.jour.n, rec + 1);
 // beaucoup d'ordres d'un coup : tous traités sans attendre le réveil suivant
 await c.pousse(Array.from({length: 20}, (_, i) => tx('z' + i, i % 2 ? -1000 : 1000, i % 2 ? -2 : 2, {brut: true}))); assert.equal(e.attente.length, 0); assert.equal(e.pos.length, 0);
-// quota : le wallet trop bavard est retiré, puis les 10 plus bavards si le total du jour dépasse 25 000
-e.jour = {j: Math.floor(T / 86400), n: 1500, w: {[W]: 1001, [LISTE[1]]: 499}}; c.quota(); assert.deepEqual(e.exclus, [W]); e.revu = 0; c.revoit(); assert.ok(!e.titulaires.includes(W));
-e.jour = {j: Math.floor(T / 86400), n: 25001, w: Object.fromEntries(LISTE.slice(1, 40).map((w, i) => [w, 900 - i]))}; c.quota(); assert.equal(e.exclus.length, 11); assert.ok(e.exclus.includes(LISTE[10]) && !e.exclus.includes(LISTE[11])); c.quota(); assert.equal(e.exclus.length, 11);
-e.exclus = []; c.revoit();
+// quota : départ sans les bavards ; un wallet trop bavard est retiré dès la réception ; au-delà du plafond du jour, pause sans retirer de wallet calme
+assert.deepEqual(neuf(T).exclus, BAVARDS); e.jour = {j: Math.floor(T / 86400), n: 1500, w: {[W]: CFG.max_wallet, [LISTE[1]]: 99}}; await c.pousse([tx('v1', 0, 0, {brut: true})]); assert.ok(e.exclus.includes(W)); assert.ok(!e.exclus.includes(LISTE[1])); assert.ok(!e.titulaires.includes(W));
+const nx = e.exclus.length; e.jour = {j: Math.floor(T / 86400), n: CFG.max_jour + 1, w: {[LISTE[1]]: 99}}; c.quota(); assert.equal(e.exclus.length, nx); assert.ok(c.pause()); assert.equal(e.coupures.length, 1); assert.equal(e.coupures[0].fin, e.coupures[0].debut); c.quota(); assert.equal(e.coupures.length, 1);
+T += 86400; assert.ok(!c.pause()); e.coupures = []; e.exclus = []; e.revu = 0; e.vu[W] = T; c.revoit();
 // positions nombreuses : toutes revues, 33 par appel
 e.pos = Array.from({length: 70}, (_, i) => ({w: W, mint: 'q' + i, comptes: ['a', 'b', 'c'], dec: 6, t0: T, k: 1000, val: 0, compte: false})); const ap = appels; await c.surveille(); assert.equal(appels, ap + 1); assert.ok(e.pos.every(p => p.val > 0)); e.pos = [];
 // lecture de secours : au plus 2 wallets par passage quand le webhook pousse déjà
-e.titulaires = [...LISTE]; for (const w of LISTE) e.dernier[w] ??= ''; e.revu = T; c.pousse_actif = true; let demandes = 0; const vrai = src.rpc; src.rpc = async l => { demandes += l.filter(x => x[0] === 'getSignaturesForAddress').length; return vrai(l); }; await c.pas(); assert.equal(demandes, 2); src.rpc = vrai; c.pousse_actif = false; e.titulaires = [W];
+e.titulaires = [...LISTE]; for (const w of LISTE) e.dernier[w] ??= ''; e.revu = T; c.pousse_actif = true; let demandes = 0; const vrai = src.rpc; src.rpc = async l => { demandes += l.filter(x => x[0] === 'getSignaturesForAddress').length; return vrai(l); }; await c.pas(); assert.equal(demandes, 2); e.exclus = [LISTE[5]]; e.pos = [{w: LISTE[5], mint: 'r'}]; demandes = 0; await c.pas(); assert.equal(demandes, 3); e.exclus = []; e.pos = []; src.rpc = vrai; c.pousse_actif = false; e.titulaires = [W];
 // état enregistré par l'ancienne version (un compte par wallet, aucun trade) : repart sur un compte de 40 €
 const vieil = {...neuf(T), comptes: {[W]: 40}}; delete vieil.solde; new Copieur(src, vieil); assert.equal(vieil.solde, 40); assert.equal(vieil.comptes, undefined);
 JSON.parse(JSON.stringify(e)); assert.equal(bilan([]).copies, 0); assert.equal(bilan(e.trades).copies, e.trades.length); assert.ok(e.titulaires.includes(W));

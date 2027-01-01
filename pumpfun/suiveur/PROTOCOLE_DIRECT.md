@@ -50,3 +50,10 @@ Saber (01/01, 2h41) : suivre beaucoup de traders, trouvés sur des sites de suiv
 - Quota Helius (1 million par mois) : un wallet qui envoie plus de 1 000 messages dans la journée UTC est retiré ; si le total du jour dépasse 25 000, les 10 plus bavards le sont aussi. Retrait décidé sur le nombre de messages, jamais sur le résultat ; ses copies ouvertes vont jusqu'à leur sortie et restent comptées.
 - Jugement : comme S6 (un seul examen, >= 100 copies fermées et >= 14 jours, seul l'ensemble est jugé, positif sans les 3 meilleures, coupures exclues), seuil 5 % partagés entre 7 essais : 3,19 erreurs types à 14 jours, 2,89 à 30 jours. Confirmation : 14 nouveaux jours et 100 nouvelles copies, seuil 2,16.
 - Les gains par wallet affichés servent d'idées pour le Quant, jamais de preuve.
+
+### Quota revu (01/01/2027 vers 3h10, sans avoir regardé les résultats des copies)
+La première version, en ligne à 2h54, a reçu environ 37 000 messages en 4 minutes : 13 adresses connues reçoivent énormément de transactions qui ne sont pas leurs échanges. L'Exécuteur l'a coupée à 2h59.
+- Ces 13 wallets ne sont plus suivis : il en reste 124. Un wallet à plus de 400 messages dans la journée est retiré dès la réception, et Helius est mis à jour dans la foulée (au plus toutes les 20 s).
+- Au-delà de 15 000 messages dans la journée, le webhook est supprimé jusqu'au lendemain 0h UTC. Aucun wallet calme n'est plus retiré.
+- Les copies ouvertes au début d'une telle pause sont exclues du jugement, comme pour une coupure. Les copies ouvertes sur un wallet retiré sont suivies par lecture de la chaîne jusqu'à leur sortie.
+- Ce choix ne dépend que du nombre de messages. S7 garde son compte et son numéro d'essai ; le jugement ne compte que les copies ouvertes après la mise en ligne de cette version.

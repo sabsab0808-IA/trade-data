@@ -137,3 +137,18 @@ CdUWx4jQ89FtLpJ5CbdwsqyxND99U7R4FgoH7eRDawXu
 GmAa9fMfpxN5GWwAhFb9JdhB6GDGm3qmKXcGCqjU1J18
 DS2CiZqmpxdPCN9aeSW1bHwPJtNoxqQT9joJaexKrtLt
 87wEDRfqH7URvV55mHWHu2gX4NJHJUY9CwRA1qu55uBR`.trim().split('\n');
+// Retirés le 01/01/2027 à cause du nombre de messages (spam envoyé à ces adresses), pas de leurs résultats.
+export const BAVARDS = `
+Bi4rd5FH5bYEN8scZ7wevxNZyNmKHdaBcvewdPFxYdLt
+5hAgYC8TJCcEZV7LTXAzkTrm7YL29YXyQQJPCNrG84zM
+BQVz7fQ1WsQmSTMY3umdPEPPTm1sdcBcX9sP7o6kPRmB
+4BdKaxN8G6ka4GYtQQWk4G4dZRUTX2vQH9GcXdBREFUk
+DYAn4XpAkN5mhiXkRB7dGq4Jadnx6XYgu8L5b3WGhbrt
+AuPp4YTMTyqxYXQnHc5KUc6pUuCSsHQpBJhgnD45yqrf
+GDoG4tdbx8qkpECQKF5MebbEDpFJn6H739psqgoTG3aN
+BZxtqKj99iYqDZFPxiXtEsCq9ffWPLkFuTkbW4LW23EF
+4yo9CUuTBbds9NFhZd4MzPiZZkUvveXdTnAH8qMsE8ku
+8274EUKEHK9t9yoNHx9BVpsk8SR8va6wg6aoAiaARBMC
+ApRnQN2HkbCn7W2WWiT2FEKvuKJp9LugRyAE1a9Hdz1
+JDd3hy3gQn2V982mi1zqhNqUw1GfV2UL6g76STojCJPN
+sAdNbe1cKNMDqDsa4npB3TfL62T14uAo2MsUQfLvzLT`.trim().split('\n');

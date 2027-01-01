@@ -1,10 +1,10 @@
 // Copieur FICTIF en direct (règle S7, PROTOCOLE_DIRECT.md). Aucune clé de portefeuille, aucun ordre réel : lecture de la chaîne seulement.
 import {pool_officiel} from '../../twitter/eclaireur.js';
-import {LISTE} from './wallets.js';
+import {LISTE, BAVARDS} from './wallets.js';
 export const SOL = 'So11111111111111111111111111111111111111112';
-export {LISTE};
-export const CFG = {sol_eur: 59, depart: 40, mise: 4, places: 10, plancher: 28, secours: 2, max_wallet: 1000, max_jour: 25000, actif: 48 * 3600, min_sol: .05, min_mc: 1000, tard: 20, duree: 86400, glissement: .01, service: .005, reseau: .0005};
-export const neuf = now => ({fictif: true, regle: 'S7', debut: now, solde: CFG.depart, exclus: [], jour: null, titulaires: [], vu: {}, dernier: {}, attente: [], fait: [], pos: [], trades: [], signaux: [], compteurs: {passages: 0, rpc_ok: 0, rpc_refus: 0, lus: 0, trop_tard: 0, perdus: 0, webhook: 0}, n: 0, revu: 0});
+export {LISTE, BAVARDS};
+export const CFG = {sol_eur: 59, depart: 40, mise: 4, places: 10, plancher: 28, secours: 2, max_wallet: 400, max_jour: 15000, actif: 48 * 3600, min_sol: .05, min_mc: 1000, tard: 20, duree: 86400, glissement: .01, service: .005, reseau: .0005};
+export const neuf = now => ({fictif: true, regle: 'S7', debut: now, solde: CFG.depart, v: 2, exclus: [...BAVARDS], jour: null, titulaires: [], vu: {}, dernier: {}, attente: [], fait: [], pos: [], trades: [], signaux: [], compteurs: {passages: 0, rpc_ok: 0, rpc_refus: 0, lus: 0, trop_tard: 0, perdus: 0, webhook: 0}, n: 0, revu: 0});
 const PALIERS = [[98240, .003], [49120, .0055], [19650, .0085], [9820, .0095], [4420, .01], [2460, .011], [1470, .0115], [420, .012], [0, .0125]];
 export const frais = mc => PALIERS.find(p => mc >= p[0])[1];
 /** r : {b: jetons du pool, q: SOL effectifs du pool}, déjà en unités entières. */
@@ -57,10 +57,11 @@ export class Copieur {
   }
   /** Messages reçus dans la journée UTC ; le retrait ne dépend que de leur nombre. */
   compteJour() { const e = this.e, j = Math.floor(this.src.now() / 86400); if (e.jour?.j !== j) e.jour = {j, n: 0, w: {}}; return e.jour; }
+  pause() { return this.compteJour().n > CFG.max_jour; }
   quota() {
-    const e = this.e, J = this.compteJour(), l = Object.entries(J.w).filter(([w]) => !e.exclus.includes(w)).sort((a, b) => b[1] - a[1]);
-    const x = l.filter(y => y[1] > CFG.max_wallet); if (J.n > CFG.max_jour && !J.coupe) { J.coupe = true; x.push(...l.filter(y => !x.includes(y)).slice(0, 10)); }
-    if (x.length) { e.exclus.push(...x.map(y => y[0])); e.titulaires = e.titulaires.filter(w => !e.exclus.includes(w)); this.change = true; }
+    const e = this.e, J = this.compteJour(), x = Object.keys(J.w).filter(w => J.w[w] > CFG.max_wallet && !e.exclus.includes(w));
+    if (x.length) { e.exclus.push(...x); e.titulaires = e.titulaires.filter(w => !e.exclus.includes(w)); this.change = true; }
+    if (this.pause() && !J.coupe) { const t = this.src.now(); J.coupe = true; (e.coupures ??= []).push({debut: t, fin: t, motif: 'plafond de messages', ouvertes: e.pos.map(p => ({w: p.w, mint: p.mint, t0: p.t0}))}); this.change = true; }
   }
   async pas() {
     const e = this.e; e.compteurs.passages++;
@@ -69,7 +70,8 @@ export class Copieur {
     const autres = LISTE.filter(w => !e.titulaires.includes(w) && !neufs.includes(w) && !e.pos.some(p => p.w === w));
     const suivis = LISTE.filter(w => (e.titulaires.includes(w) || e.pos.some(p => p.w === w)) && !neufs.includes(w));
     const tour = LISTE.filter(w => suivis.includes(w) || !e.exclus.includes(w));      // avec le webhook : simple filet, à tour de rôle
-    const lus = neufs.length ? neufs.slice(0, 5) : this.pousse_actif ? Array.from({length: Math.min(CFG.secours, tour.length)}, () => tour[e.n++ % tour.length]) : [...suivis, ...(autres.length ? [autres[e.n++ % autres.length]] : [])];
+    const seuls = this.pousse_actif ? [...new Set(e.pos.map(p => p.w))].filter(w => w in e.dernier && (e.exclus.includes(w) || this.pause())) : [], tourne = (l, n) => Array.from({length: Math.min(n, l.length)}, () => l[e.n++ % l.length]);      // positions que le webhook ne suit plus
+    const lus = neufs.length ? neufs.slice(0, 5) : this.pousse_actif ? [...new Set([...tourne(seuls, 5), ...tourne(tour.filter(w => !seuls.includes(w)), CFG.secours)])] : [...suivis, ...(autres.length ? [autres[e.n++ % autres.length]] : [])];
     const S = await this.rpc(lus.map(w => ['getSignaturesForAddress', [w, {limit: 25, commitment: 'confirmed', ...(e.dernier[w] ? {until: e.dernier[w]} : {})}]]));
     lus.forEach((w, i) => {
       const s = S[i]; if (!s) return;
@@ -102,7 +104,7 @@ export class Copieur {
         this.ajoute(t.transaction.signatures[0], w, t.blockTime, t.slot, t);
       }
     }
-    await this.traite();
+    this.quota(); await this.traite();
   }
   async traite() { for (let n = -1; this.e.attente.length && this.e.attente.length !== n;) { n = this.e.attente.length; await this.lot(); } }
   async lot() {
