@@ -128,3 +128,8 @@ A, C et D passent la condition. A est retenu : ses données sont gratuites, et i
 - Twitter : le lien X du jeton est noté à l'achat, sans effet sur la décision. Il servira à comparer plus tard.
 - Une seule lecture qui compte, à 100 trades fermés et 14 jours au moins (trades touchés par une coupure écartés) : réussite si moyenne - 1,65 erreur type (par jour) positive, moyenne positive sans les 3 meilleurs, et compte à 80 euros ou plus. Ensuite, confirmation sur 14 jours neufs avec la même règle. Un passage à 80 euros avant ne prouve rien. Moins de 100 trades au bout de 60 jours : non concluant.
 - Différence connue avec le passé : l'Éclaireur ne voit qu'une partie des jetons, trois mois ont passé, et le prix est lu toutes les 10 secondes au lieu de chaque échange.
+
+## Défaut trouvé avant la mise en ligne (bruit.py), et essai 24, écrit avant résultat (robuste.py)
+Les bougies de GeckoTerminal diffèrent un peu de nos échanges : sur 12 situations relues, la note change beaucoup, et 2 achats sur 3 disparaissent. Avec un bruit de cette taille sur les deux périodes passées, le gain du consultant 16 tombe à environ zéro (-4,1 à +3,9 %, puis -14,1 à +5,6 %). La version 1 n'est donc pas mise en ligne. Aucun trade n'a eu lieu.
+Essai 24, un seul réglage : même jeu A et même règle, mais le modèle apprend sur 6 copies de chaque situation, chacune avec ce même bruit (feuilles de 600 situations au moins au lieu de 100), et le seuil est calé sur des situations bruitées. Jugé sur la moyenne de 8 tirages de bruit.
+Mise en ligne si cette moyenne est positive sur chacune des deux périodes. Sinon, pas de robot avec ces données, et aucun autre réglage essayé sur ces jours.
