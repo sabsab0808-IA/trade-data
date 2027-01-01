@@ -30,3 +30,6 @@ Correction, écrite avant de relire : je retélécharge les échanges, je compte
 - Un jeton refusé n'est pas réexaminé avant 2 h. Si la mesure ou le filtre manque, pas d'achat.
 - Le filtre (filtre.json, sha256 1190e92de3cfcd9a6125b0bdb52b1301fc963c82f1a67e2a5774bac013af9b59) est lu une fois sur ce dépôt public, vérifié, puis gardé par le robot.
 - Preuve et abandon : mêmes règles qu'ETAPES.md (37 réussites sur 50 ; abandon à 5 ou moins sur 20). Comparaison avec Étapes v1, qui tourne en même temps : description seulement.
+
+## Fichiers
+filtre.js (robot), filtre.json (filtre), test_filtre.mjs et filtre_parite.json, filtre.py et dl_n.py (apprentissage et examen), filtre.patch (à appliquer sur pumpfun/cloudflare/eclaireur_objet.js, commit 38e5b18 de claude/project-thread-s5ru5v ; prendre aussi etapes.js, même comportement). Lecture : /filtre.json. Assemblage contrôlé avec twitter bd373e2 : 34 963 octets, sha256 2b47e11f3eea3af6d0ce3b0d6117a845f4cbb5c8a6dc42d4d8ba7ee87d16b4b4.

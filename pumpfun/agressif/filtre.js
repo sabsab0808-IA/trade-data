@@ -2,7 +2,7 @@
 import {CFG} from './agressif.js';
 import {Etapes, ETAPES, neuf as neufEtapes, entree} from './etapes.js';
 import {pool_officiel} from '../twitter/eclaireur.js';
-export const MODELE = {url: 'https://raw.githubusercontent.com/sabsab0808-ia/trade-data/COMMIT/pumpfun/agressif/filtre.json', sha: '1190e92de3cfcd9a6125b0bdb52b1301fc963c82f1a67e2a5774bac013af9b59'};
+export const MODELE = {url: 'https://raw.githubusercontent.com/sabsab0808-ia/trade-data/61f6eddec76f9f32e430533fefb4b03efbbb3d83/pumpfun/agressif/filtre.json', sha: '1190e92de3cfcd9a6125b0bdb52b1301fc963c82f1a67e2a5774bac013af9b59'};
 export const PAIRES = [ETAPES[0], {...CFG, depart: 80, age: [900, 86400], c5: [.05, .6]}];
 export const neuf = now => ({...neufEtapes(now), config: PAIRES, filtre: MODELE.sha.slice(0, 8), refuses: 0, acceptes: 0, avis: []});
 /** Note d'une situation : plus c'est bas, plus la chute est probable. Une mesure absente (null) suit la branche prévue à l'apprentissage. */
