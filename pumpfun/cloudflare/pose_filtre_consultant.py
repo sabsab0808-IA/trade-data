@@ -25,4 +25,5 @@ met('this.src.note("etapes",s)}','this.src.note("etapes",s)}try{await this.filtr
 H='{headers:{"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"}}'
 met('if(new URL(e.url).pathname==="/etapes.json")','if(new URL(e.url).pathname==="/filtre.json"){let{pause:h,...l}={...this.ef,...this.lire(this.ef,"lignes_f",C)};return Response.json(l,%s)}if(new URL(e.url).pathname==="/consultant.json"){let{pause:h,file:l,...p}={...this.ec,...this.lire(this.ec,"lignes_c",["trades"])};return Response.json(p,%s)}if(new URL(e.url).pathname==="/etapes.json")'%(H,H))
 met('"/agressif.json","/etapes.json"]','"/agressif.json","/etapes.json","/filtre.json","/consultant.json"]')
-open('a8.mjs','w').write(s)
+met('for(let n of s)delete i[n];','for(let n of s)delete i[n];let c=t>1&&!s.some(n=>e[n].length)&&JSON.stringify({...i,maj:0,passe:0}),a=(this.garde??={})[t];if(c&&a?.[0]===c&&Date.now()-a[1]<24e4)continue;this.garde[t]=[c,Date.now()];')
+open('a9.mjs','w').write(s)

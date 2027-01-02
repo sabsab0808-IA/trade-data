@@ -71,11 +71,15 @@ export class EclaireurFictif {
     const j = new TextDecoder().decode(b); this.sql.exec('INSERT OR REPLACE INTO modele VALUES(?,?)', h, j);
     return this.MC = JSON.parse(j);
   }
+  garde = {};      // dernier état enregistré de chaque compte, pour ne pas réécrire la même chose
   sauve() {
     this.ctx.storage.transactionSync(() => {
       for (const [e, id, table, LISTES] of this.etats()) {
         if (e === this.ec && !this.consultant.sale) continue;      // rien de neuf : aucune ligne écrite
         const reste = {...e}; for (const n of LISTES) delete reste[n];
+        const cle = id > 1 && !LISTES.some(n => e[n].length) && JSON.stringify({...reste, maj: 0, passe: 0}), g = this.garde[id];
+        if (cle && g?.[0] === cle && Date.now() - g[1] < 240000) continue;      // compte au repos : une écriture toutes les 4 minutes
+        this.garde[id] = [cle, Date.now()];
         for (const n of LISTES) for (const x of e[n]) this.sql.exec(`INSERT INTO ${table}(l,j) VALUES(?,?)`, n, JSON.stringify(x));
         this.sql.exec('INSERT OR REPLACE INTO etat VALUES(?,?)', id, JSON.stringify(reste));
       }
