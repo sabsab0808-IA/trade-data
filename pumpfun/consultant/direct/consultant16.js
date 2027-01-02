@@ -57,7 +57,8 @@ export class Consultant {
   }
   /** Plafond par jour UTC : l'offre gratuite donne 10 000 lectures par mois, refus compris. */
   permis() {
-    const e = this.e, j = Math.floor(this.src.now() / 86400); if (e.jour?.[0] !== j) e.jour = [j, 0];
+    const e = this.e, j = Math.floor(this.src.now() / 86400); if (!this.cle) { e.compte.lectures = (e.compte.lectures ?? 0) + 1; return true; }      // sans clé : hors quota CoinGecko
+    if (e.jour?.[0] !== j || e.jour[2] !== 'cle') e.jour = [j, 0, 'cle'];
     if (e.jour[1] >= CFG.lectures_jour) return false; e.jour[1]++; e.compte.lectures = (e.compte.lectures ?? 0) + 1; return true;
   }
   async examine() {
