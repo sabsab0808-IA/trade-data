@@ -11,7 +11,7 @@ const arr = (x, n) => Math.round(x * 10 ** n) / 10 ** n, zero = () => ({reussies
 export const neuf = now => ({fictif: true, version: 1, config: ETAPES, debut: now, tentative: 1, etape: 1, t0: now, solde: 40, valeur: 40, nt: 0, bilan: [zero(), zero()], pos: [], ordre: null, pause: {}, trades: [], tentatives: []});
 export const entree = (m, q, C) => m.endsWith('pump') && q.age >= C.age[0] && q.age <= C.age[1] && q.liq >= C.liq && q.v5 >= C.v5 && q.c5 >= C.c5[0] && q.c5 <= C.c5[1];
 export class Etapes extends Agressif {
-  constructor(src, etat, robot) { super(src, etat, robot, ETAPES[etat.etape - 1]); }
+  constructor(src, etat, robot, E = ETAPES) { super(src, etat, robot, E[etat.etape - 1]); this.E = E; }
   async pas(vu) {
     const e = this.e, now = this.src.now();
     if (!e.pos.length && !e.ordre && now - e.t0 >= LIMITE) this.clot('non finie', now);
@@ -34,6 +34,6 @@ export class Etapes extends Agressif {
     e.tentatives.push({n: e.tentative, etape: e.etape, issue, debut: e.t0, fin: now, trades: e.nt, solde: arr(e.solde, 2), ...(e.coupe && {coupure: true})});
     if (!e.coupe) e.bilan[e.etape - 1][{'réussie': 'reussies', 'ratée': 'ratees', 'non finie': 'non_finies'}[issue]]++;
     Object.assign(e, {t0: now, nt: 0, coupe: false}, suite ? {etape: 2} : {tentative: e.tentative + 1, etape: 1, solde: 40, valeur: 40});
-    this.C = ETAPES[e.etape - 1];
+    this.C = this.E[e.etape - 1];
   }
 }
