@@ -9,3 +9,15 @@ Question : S7 refuse les jetons sous 1 000 SOL (49 des 88 achats vus le 02/01). 
 - Décision : S8 est abandonnée si la moyenne nette est négative ou nulle, ou si elle le devient sans les 3 meilleures copies, ou s'il y a moins de 100 copies. Sinon elle peut devenir un essai en direct. Erreur type par jeton et par jour, la plus grande des deux.
 - Biais connu : ces wallets ont été choisis le 01/01/2027 sur leurs gains de décembre, donc après cette période. Ceux qui ont tout perdu entre-temps n'y sont pas : le résultat est trop beau. Un résultat positif ne prouve rien.
 - Affichés à titre d'information, sans décision : 1 s et 5 s de retard, sans le wallet le plus copié, moyenne par wallet.
+
+# Résultat (02/01/2027, règle au commit 669ec99, calcul lancé une seule fois)
+86 des 137 wallets sont dans les données, 80 ont des copies.
+
+| Groupe | Copies | Jetons | Net par copie | Erreur type | Sans les 3 meilleures | Avant frais | Gagnantes |
+|---|---|---|---|---|---|---|---|
+| S8, sous 1 000 SOL | 11 388 | 5 570 | **-12,4 %** | 1,75 | -14,9 % | -5,8 % | 22 % |
+| Repère, 1 000 SOL et plus (règle de S7) | 6 066 | 1 765 | **-6,3 %** | 0,91 | -6,8 % | 0,0 % | 31 % |
+
+**S8 est abandonnée.** Sans le wallet le plus copié : -13,0 % et -5,3 %. À 1 s et 5 s de retard : S8 -11,3 % et -14,3 % ; repère -2,6 % et -6,8 %.
+Le repère dit aussi que la règle de S7 perdait sur août à octobre, avec des wallets pourtant choisis après coup. Ce n'est pas un nouvel essai, et S7 garde son examen du 16/01/2027.
+La moyenne par wallet de S8 (+108 %) vient de valeurs extrêmes sur des wallets peu copiés ; elle ne décide rien et n'a pas été creusée.
