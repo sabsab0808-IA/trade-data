@@ -2,13 +2,13 @@
 // Règles : ../PROTOCOLE.md. Ni portefeuille, ni clé, ni ordre réel. Vit dans l'objet de l'Éclaireur et relit sa dernière recherche.
 export const MODELE = {url: 'https://raw.githubusercontent.com/sabsab0808-ia/trade-data/e9af9c204dcaf3b453691d6ab7c18f184fc35c13/pumpfun/consultant/direct/modele.json', sha: 'ecafede6aa8ae162664c688dc4d5f305b83c0921a27d35528ea38ce5d60eb7c6'};
 export const CFG = {version: 2, depart: 40, but: 80, plancher: 5, part: .2, mise_min: 3, places: 3, stop: .7, cible: 2, duree: 2700, pause: 3600, frais_apres: 2.5, attente_max: 45,
-  age: [600, 21660], cap: 1000, v15: 50, v5: 5, pas: 600, essais: 4, par_passage: 2, service: .005, glissement: .01, reseau_sol: .0005};
+  age: [600, 7260], lectures_jour: 320, cap: 1000, v15: 50, v5: 5, pas: 600, essais: 4, par_passage: 2, service: .005, glissement: .01, reseau_sol: .0005};
 const PALIERS = [[98240, .003], [49120, .0055], [19650, .0085], [9820, .0095], [4420, .01], [2460, .011], [1470, .0115], [420, .012], [0, .0125]];
 const frais = px => PALIERS.find(p => px * 1e9 >= p[0])?.[1] ?? .0125, arr = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
 export function achat(q, sol) { const n = (sol - CFG.reseau_sol) / (1 + frais(q.px) + CFG.service); return n / (q.px * (1 + n / q.liq) * (1 + CFG.glissement)); }
 export function vente(q, k) { let b = k * q.px; b = b / (1 + b / q.liq) * (1 - CFG.glissement); return Math.max(0, b * (1 - frais(q.px) - CFG.service) - CFG.reseau_sol); }
 export const neuf = now => ({fictif: true, config: CFG, modele: MODELE.sha.slice(0, 8), debut: now, solde: CFG.depart, valeur: CFG.depart, pos: [], ordres: [], file: [], tranche: 0, pause: {}, fini: null,
-  compte: {notes: 0, hors_domaine: 0, sans_bougies: 0, histo: {}}, meilleures: [], trades: []});
+  compte: {notes: 0, lectures: 0, plafond: 0, hors_domaine: 0, sans_bougies: 0, histo: {}}, meilleures: [], trades: []});
 const stat = a => { const m = a.reduce((x, y) => x + y, 0) / a.length; return [m, Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length)]; };
 /** B : bougies [minute, haut, bas, clôture, volume en SOL] complètes et avec échanges, de la plus ancienne à la plus récente ; q : minute en cours, exclue. Même calcul que situ.py. */
 export function mesures(B, q) {
@@ -23,8 +23,8 @@ export function mesures(B, q) {
 }
 export function note(M, x) { let s = 0; for (let n of M.arbres) { while (Array.isArray(n)) n = x[n[0]] <= n[1] ? n[2] : n[3]; s += n; } return s; }
 export class Consultant {
-  /** officiel(mint) : adresse du pool officiel ; modele() : modèle vérifié, ou erreur */
-  constructor(src, etat, robot, officiel, modele) { this.src = src; this.e = etat; this.robot = robot; this.officiel = officiel; this.modele = modele; this.sale = false; }
+  /** cle : clé gratuite CoinGecko (mêmes bougies que GeckoTerminal, quota à nous). Sans elle, GeckoTerminal, souvent refusé depuis Cloudflare. officiel(mint) : adresse du pool officiel ; modele() : modèle vérifié, ou erreur */
+  constructor(src, etat, robot, officiel, modele, cle) { this.cle = cle; this.src = src; this.e = etat; this.robot = robot; this.officiel = officiel; this.modele = modele; this.sale = false; }
   euro(q) { return q.solusd / this.robot.e.eurusd; }
   /** vu : dernière recherche de l'Éclaireur ({q, t}) ou null. this.sale dit s'il faut enregistrer l'état. */
   async pas(vu) {
@@ -51,16 +51,26 @@ export class Consultant {
       .sort((a, b) => b[1].v5 - a[1].v5).slice(0, 30).map(([m, q]) => ({m, p: q.pool, n: 0}));
   }
   /** Au plus deux lectures de bougies par passage ; un refus est retenté au passage suivant. */
+  lit(pool) {
+    const c = `/networks/solana/pools/${pool}/ohlcv/minute?aggregate=1&limit=1000&currency=token`;
+    return this.cle ? this.src.essaie('bougies', 'https://api.coingecko.com/api/v3/onchain' + c, {'x-cg-demo-api-key': this.cle}) : this.src.essaie('bougies', 'https://api.geckoterminal.com/api/v2' + c);
+  }
+  /** Plafond par jour UTC : l'offre gratuite donne 10 000 lectures par mois, refus compris. */
+  permis() {
+    const e = this.e, j = Math.floor(this.src.now() / 86400); if (e.jour?.[0] !== j) e.jour = [j, 0];
+    if (e.jour[1] >= CFG.lectures_jour) return false; e.jour[1]++; e.compte.lectures = (e.compte.lectures ?? 0) + 1; return true;
+  }
   async examine() {
     const e = this.e, L = e.file.splice(0, CFG.par_passage); this.sale = true;
     const V = []; for (const f of L) if (await this.officiel(f.m) === f.p) V.push(f);
     if (!V.length) return;
     let M; try { M = await this.modele(); } catch (x) { e.file.push(...V); throw x; }
     await Promise.all(V.map(async f => {
-      const r = await this.src.essaie('bougies', `https://api.geckoterminal.com/api/v2/networks/solana/pools/${f.p}/ohlcv/minute?aggregate=1&limit=1000&currency=token`), t = this.src.now(), L = r?.data?.attributes?.ohlcv_list;
+      if (!this.permis()) { e.compte.plafond = (e.compte.plafond ?? 0) + 1; return; }
+      const r = await this.lit(f.p), t = this.src.now(), L = r?.data?.attributes?.ohlcv_list;
       if (!L) { if (++f.n < CFG.essais) e.file.push(f); else e.compte.sans_bougies++; return; }
       const q = Math.floor(t / 60), z = mesures(L.map(b => [Math.floor(b[0] / 60), b[2], b[3], b[4], b[5]]).sort((a, b) => a[0] - b[0]), q);
-      if (!z || z.v15 < CFG.v15 || z.cap < CFG.cap || z.age < 10 || z.age > 361) { e.compte.hors_domaine++; return; }
+      if (!z || z.v15 < CFG.v15 || z.cap < CFG.cap || z.age < 10 || z.age > 121) { e.compte.hors_domaine++; return; }
       const s = note(M, z.x), h = (Math.floor(s * 50) / 50).toFixed(2); e.compte.notes++; e.compte.histo[h] = (e.compte.histo[h] ?? 0) + 1;
       e.meilleures = [...e.meilleures, {t: Math.round(t), mint: f.m, note: arr(s, 4), cap: Math.round(z.cap)}].sort((a, b) => b.note - a.note).slice(0, 20);
       if (s >= M.seuil) e.ordres.push({mint: f.m, pool: f.p, t0: t, note: arr(s, 4), px: z.cap / 1e9});

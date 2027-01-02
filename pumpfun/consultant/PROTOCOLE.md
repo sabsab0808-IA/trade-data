@@ -139,3 +139,8 @@ Version 2 préparée quand même, non installée : sha256 ecafede6aa8ae162664c68
 
 ## Décision de lancement (02/01/2027, avant tout trade)
 Consultant 16 version 2 lancé en direct, en fictif, MALGRÉ la condition manquée de l'essai 24 (-0,5 % sur 20/08-31/08). Choix du coordinateur du projet, pas de Saber, qui laisse la création de robots fictifs à notre choix. La règle et le modèle (sha256 ecafede6…) restent figés ; une seule lecture qui compte, à 100 trades fermés et 14 jours au moins. Le compte commence à l'installation par l'Exécuteur, après la reprise des autres robots et si la limite gratuite laisse de la marge.
+
+## Lecture des bougies, changement technique avant tout trade (02/01/2027, tri.py)
+En ligne depuis le 02/01/2027 à 2h21 (Paris). Après 25 minutes : aucune note, 28 lectures de bougies sur 28 refusées par GeckoTerminal à l'adresse partagée de Cloudflare. Aucun trade.
+- Source : les mêmes bougies par l'API de CoinGecko (propriétaire de GeckoTerminal), avec une clé gratuite à nous (secret COINGECKO_KEY). 10 000 lectures par mois, donc 320 par jour au plus.
+- Pour tenir dans ce quota, seuls les jetons de 10 min à 2 h sont lus, au lieu de 6 h. Sur le passé, cela évite 42 % des lectures et garde 98,5 % des situations assez bien notées pour un achat. Modèle, seuil, mises, sorties et jugement inchangés. Le compte part du premier trade possible avec cette version.
