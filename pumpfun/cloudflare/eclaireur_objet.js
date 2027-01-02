@@ -44,7 +44,7 @@ export class EclaireurFictif {
     s.exec('CREATE TABLE IF NOT EXISTS lignes_c(id INTEGER PRIMARY KEY, l TEXT, j TEXT)'); s.exec('CREATE TABLE IF NOT EXISTS modele(sha TEXT PRIMARY KEY, j TEXT)');
     const lc = [...s.exec('SELECT j FROM etat WHERE id=6')];
     this.ec = lc.length ? JSON.parse(lc[0].j) : neufConsultant(Date.now() / 1000); this.ec.trades = [];
-    this.consultant = new Consultant(this.src, this.ec, this.robot, async m => this.e.fiches[m] ??= await pool_officiel(m), () => this.modele_c());
+    this.consultant = new Consultant(this.src, this.ec, this.robot, async m => this.e.fiches[m] ??= await pool_officiel(m), () => this.modele_c(), env.COINGECKO_KEY);
     this.avis = new Avis(s); const essaie = this.src.essaie.bind(this.src);      // avis du juge : noté, jamais suivi
     this.src.essaie = async (...a) => { const r = await essaie(...a); try { this.avis.retient(r); } catch {} return r; };
   }

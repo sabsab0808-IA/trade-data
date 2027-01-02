@@ -9,7 +9,7 @@ met("from '../twitter/eclaireur.js';","from '../twitter/eclaireur.js';\nimport {
 met("    this.avis = new Avis(s);","""    s.exec('CREATE TABLE IF NOT EXISTS lignes_c(id INTEGER PRIMARY KEY, l TEXT, j TEXT)'); s.exec('CREATE TABLE IF NOT EXISTS modele(sha TEXT PRIMARY KEY, j TEXT)');
     const lc = [...s.exec('SELECT j FROM etat WHERE id=6')];
     this.ec = lc.length ? JSON.parse(lc[0].j) : neufConsultant(Date.now() / 1000); this.ec.trades = [];
-    this.consultant = new Consultant(this.src, this.ec, this.robot, async m => this.e.fiches[m] ??= await pool_officiel(m), () => this.modele_c());
+    this.consultant = new Consultant(this.src, this.ec, this.robot, async m => this.e.fiches[m] ??= await pool_officiel(m), () => this.modele_c(), env.COINGECKO_KEY);
     this.avis = new Avis(s);""")
 met("  sauve() {","""  /** modèle du consultant 16 : lu une fois sur le dépôt public, vérifié, puis gardé (une ligne) */
   async modele_c() {
